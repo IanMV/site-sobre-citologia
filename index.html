@@ -1,123 +1,22 @@
-<!DOCTYPE html>
-<html lang="pt-br">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Página Principal</title>
-    <link rel="stylesheet" href="css/reset.css">
-    <link rel="stylesheet" href="css/index.css">
-    
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Italiana&display=swap');
-
-        @import url('https://fonts.googleapis.com/css2?family=Jacques+Francois&display=swap');
-    </style>
-
-    <script src="components/header.js"></script>
-    <script src="components/footer.js"></script>
-</head>
-
-<body>
-    <main-header></main-header>
-    <main>
-        <section class="introducaoCitologia">
-            <div class="areaInicio">
-                <div class="imgInicio">
-                    <img width="400" src="assets/icons/microscópioInicio.png" alt="microscópio">
-                </div>
-                <div class="titleInicio">
-                    <h1>
-                        Citologia
-                    </h1>
-                    <p>
-                        Quer aprender sobre citologia?
-                        <br>
-                        Esse é o lugar certo!
-                    </p>
-                </div>
-            </div>
-        </section>
-        <section class="saibaMaises">
-            <div class="divisao">
-                <h2>O QUE É CITOLOGIA</h2>
-            </div>
-            <div class="explicacaoCitologia">
-                <p>
-                    A citologia, ou biologia celular, é um ramo da Biologia que estuda as células, suas estruturas e
-                    funções.
-                    Células são as menores unidades do nosso corpo e nós somos feitos de trilhões delas, elas têm
-                    vários
-                    tipos e cada uma desempenha uma função diferente.
-                    Nós perdemos e ganhamos células novas a todo momento, elas morrem e se regeneram
-                </p>
-            </div>
-        </section>
-        <section class="conteudo">
-            <div class="divisao">
-                <h2>CONTEÚDOS</h2>
-            </div>
-            <div class="linkises">
-
-                <br> <br>
-                <div class="saiba0">
-
-                    <div class="link">
-                        <h3>
-                            CÉLULAS EUCARIONTES<br>E PROCARIONTES
-                        </h3>
-                        <p>
-                            As células se dividem em dois principais grupos, procariontes e eucariontes. Elas tem muitas
-                            diferenças e saber a diferença entre elas é a base para começar a estudar citologia.
-                        </p>
-                        <a href="indexEucarionteProcariontes.html">Saiba Mais</a>
-                    </div>
-                </div>
-                <br> <br>
-                <div class="saiba1">
-
-                    <div class="link">
-                        <h3>
-                            ORGANELAS CELULARES
-                        </h3>
-                        <p>
-                            As organelas são como os orgãos da célula, cada organela é de extrema importância para o
-                            funcionamento da célula cada uma com uma função. Sabermos como as células são é importante
-                            para sabermos suas naturezas.
-                        </p>
-                        <a href="indexOrganelas.html">Saiba Mais</a>
-
-                    </div>
-
-                </div>
-                <br> <br>
-                <div class="saiba2">
-                    <div class="link">
-                        <h3>JUNÇÕES CELULARES</h3>
-                        <p>
-                            As junções celulares são estruturas que conectam células entre si, as mantendo unidas e
-                            organizadas em tecidos. As junções permitem que as células se
-                            comuniquem entre si, trocando sinais importantes para o bom funcionamento do corpo.  Saber como funcionam o conjuntos de células é o proximo passo depois
-                            de saber o individual das células.
-                        </p><a href="juncaoCelular.html">Saiba Mais</a>
-                    </div>
-                </div>
-                <br> <br>
-                <div class="saiba3">
-
-                    <div class="link">
-                        <h3>
-                            DIVISÃO CELULAR
-                        </h3>
-                        <p>
-                            As divisões celulares são os meios de reprodução das celulas, que podem ser assexuadas e sexuadas. Conheça os meios de como as células se multplicam.
-                        </p> <a href="divisaoCelular.html">Saiba Mais</a>
-
-                    </div>
-                </div>
-        </section>
-    </main>
-    <main-footer></main-footer>
-</body>
-
+<!doctype html>
+<html lang="pt-BR" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Atlas interativo em 3D de Citologia: explore células animais, vegetais e procariontes, suas organelas, divisão celular e junções celulares."
+    />
+    <title>Citologia 3D — Atlas Interativo das Células</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="bg-slate-950 text-slate-100 antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
 </html>
