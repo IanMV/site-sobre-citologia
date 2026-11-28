@@ -9,7 +9,7 @@ interface ChromatidTarget {
   scale: number;
 }
 
-const CHROMO_COLORS = ['#c4f000', '#6699ff', '#e879f9', '#38bdf8'];
+const CHROMO_COLORS = ['#ffffff', '#6699ff', '#99ccff', '#2563eb'];
 
 function ChromatidBar({
   color,
@@ -228,11 +228,11 @@ function CentriolePole({
     <group ref={ref}>
       <mesh rotation={[0, 0, Math.PI / 2]}>
         <cylinderGeometry args={[0.09, 0.09, 0.34, 10]} />
-        <meshStandardMaterial color="#c4f000" emissive="#c4f000" emissiveIntensity={0.85} />
+        <meshStandardMaterial color="#e2e8f0" emissive="#99ccff" emissiveIntensity={0.85} />
       </mesh>
       <mesh position={[0, 0.14, 0]}>
         <cylinderGeometry args={[0.09, 0.09, 0.34, 10]} />
-        <meshStandardMaterial color="#c4f000" emissive="#c4f000" emissiveIntensity={0.85} />
+        <meshStandardMaterial color="#e2e8f0" emissive="#99ccff" emissiveIntensity={0.85} />
       </mesh>
     </group>
   );

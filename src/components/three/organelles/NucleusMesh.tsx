@@ -1,13 +1,11 @@
 import { useMemo } from 'react';
 import * as THREE from 'three';
-import { getHistologicalStainTexture } from '@/components/three/textures/stainTextures';
 
 interface HighlightProps {
   highlighted?: boolean;
 }
 
 export function NucleusMesh({ highlighted = false }: HighlightProps) {
-  const stainTex = useMemo(() => getHistologicalStainTexture(), []);
   const pores = useMemo(() => {
     const pts: [number, number, number][] = [];
     const count = 22;
@@ -30,12 +28,11 @@ export function NucleusMesh({ highlighted = false }: HighlightProps) {
       <mesh castShadow receiveShadow>
         <sphereGeometry args={[0.92, 40, 32, Math.PI * 0.5, Math.PI * 1.5, 0, Math.PI]} />
         <meshPhysicalMaterial
-          map={stainTex}
-          color="#9333ea"
-          emissive="#581c87"
-          emissiveIntensity={highlighted ? 0.65 : 0.28}
-          roughness={0.38}
-          metalness={0.05}
+          color="#2563eb"
+          emissive="#1e3a8a"
+          emissiveIntensity={highlighted ? 0.65 : 0.25}
+          roughness={0.28}
+          metalness={0.08}
           side={THREE.DoubleSide}
         />
       </mesh>
@@ -44,30 +41,21 @@ export function NucleusMesh({ highlighted = false }: HighlightProps) {
       <mesh>
         <sphereGeometry args={[0.84, 28, 24]} />
         <meshStandardMaterial
-          color="#c084fc"
+          color="#99ccff"
           transparent
-          opacity={0.26}
-          roughness={0.5}
+          opacity={0.24}
+          roughness={0.4}
         />
       </mesh>
 
-      {/* Deep Histological Multi-lobed Nucleolus Core (3.jpg) */}
-      <mesh position={[0.08, 0.08, 0.06]}>
-        <sphereGeometry args={[0.28, 24, 20]} />
+      {/* Luminous Ice-Blue Nucleolus Core */}
+      <mesh position={[0.05, 0.05, 0.05]}>
+        <sphereGeometry args={[0.32, 28, 24]} />
         <meshStandardMaterial
-          color="#3b0764"
-          emissive="#7e22ce"
-          emissiveIntensity={highlighted ? 0.75 : 0.35}
-          roughness={0.35}
-        />
-      </mesh>
-      <mesh position={[-0.16, -0.1, 0.12]}>
-        <sphereGeometry args={[0.18, 20, 18]} />
-        <meshStandardMaterial
-          color="#4c1d95"
-          emissive="#9333ea"
-          emissiveIntensity={highlighted ? 0.7 : 0.3}
-          roughness={0.35}
+          color="#e0f2fe"
+          emissive="#6699ff"
+          emissiveIntensity={highlighted ? 0.9 : 0.5}
+          roughness={0.2}
         />
       </mesh>
 

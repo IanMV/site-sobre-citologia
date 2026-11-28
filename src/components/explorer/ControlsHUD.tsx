@@ -24,11 +24,37 @@ import type { CellType } from '@/types/cytology';
 
 const CELL_TYPES: CellType[] = ['animal', 'plant', 'prokaryote'];
 
-const TAXONOMY_META: Record<CellType, { label: string; size: string; stain: string }> = {
-  animal: { label: 'EUKARYOTA // ANIMALIA', size: '~25 µm', stain: 'FLUOR-CYTO-01' },
-  plant: { label: 'EUKARYOTA // PLANTAE', size: '~100 µm', stain: 'CHLORO-BLUE-02' },
-  prokaryote: { label: 'PROKARYOTA // BACTERIA', size: '~2.5 µm', stain: 'GRAM-ACID-03' },
+const TAXONOMY_META: Record<
+  CellType,
+  { kingdom: string; domain: string; size: string; code: string }
+> = {
+  animal: {
+    kingdom: 'ANIMALIA',
+    domain: 'EUKARYOTA',
+    size: '~25 µm',
+    code: 'CYT-01 // C·H·O·N',
+  },
+  plant: {
+    kingdom: 'PLANTAE',
+    domain: 'EUKARYOTA',
+    size: '~100 µm',
+    code: 'CYT-02 // CELLULOSE',
+  },
+  prokaryote: {
+    kingdom: 'BACTERIA',
+    domain: 'PROKARYOTA',
+    size: '~2.5 µm',
+    code: 'CYT-03 // PLASMID',
+  },
 };
+
+function FourPointStar({ className = 'h-3 w-3' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M12 0C12.9 7.8 16.2 11.1 24 12C16.2 12.9 12.9 16.2 12 24C11.1 16.2 7.8 12.9 0 12C7.8 11.1 11.1 7.8 12 0Z" />
+    </svg>
+  );
+}
 
 export function ControlsHUD() {
   const viewMode = useCellStore((s) => s.viewMode);
@@ -57,7 +83,6 @@ export function ControlsHUD() {
   const [query, setQuery] = useState('');
   const [divisionNotesOpen, setDivisionNotesOpen] = useState(true);
 
-  // Auto-play interval for cell division phases
   useEffect(() => {
     if (viewMode !== 'division' || !isDivisionPlaying) return;
     const id = window.setInterval(() => {
@@ -98,57 +123,92 @@ export function ControlsHUD() {
 
   return (
     <>
-      {/* Non-interactive Forensic Microscope Overlay Frame (3.jpg circular ocular + 4.jpg marbled grain) */}
+      {/* Cold Blueprint Grid + Analog Grain + Abyssal Chiaroscuro Vignette (1, 2, 3, 4.jpg) */}
       <div className="forensic-grid pointer-events-none absolute inset-0 z-10" />
       <div className="forensic-grain pointer-events-none absolute inset-0 z-10" />
-      <div className="microscope-vignette pointer-events-none absolute inset-0 z-10" />
-      <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center overflow-hidden">
-        <div className="h-[min(92vmin,860px)] w-[min(92vmin,860px)] rounded-full border border-[#ebe4cf]/12 shadow-[0_0_90px_rgba(168,85,247,0.14),inset_0_0_60px_rgba(220,38,38,0.08)]" />
+      <div className="abyssal-vignette pointer-events-none absolute inset-0 z-10" />
+
+      {/* Decorative 4-point star & chemistry ruler telemetry along margins (4.jpg) */}
+      <div className="pointer-events-none absolute bottom-16 left-4 z-10 hidden flex-col items-center gap-2 font-mono text-[9px] text-[#99ccff]/45 lg:flex">
+        <span>01</span>
+        <div className="h-8 w-px bg-white/20" />
+        <FourPointStar className="h-3 w-3 text-white/70" />
+        <div className="h-8 w-px bg-[#6699ff]/35" />
+        <span>02</span>
+        <div className="h-8 w-px bg-white/20" />
+        <span>04</span>
       </div>
 
-      {/* Top-Left Forensic Case Stamp */}
-      <div className="marbled-header pointer-events-none absolute left-3 top-3 z-20 hidden flex-col gap-1 border-l-2 border-[#dc2626] px-3 py-2 backdrop-blur-md lg:flex">
-        <div className="flex items-center gap-2 font-mono text-[10px] tracking-widest text-[#eab308]">
+      <div className="pointer-events-none absolute bottom-4 right-4 z-10 hidden items-center gap-3 font-mono text-[9px] tracking-widest text-white/45 xl:flex">
+        <span className="text-[#99ccff]/60">+ + +</span>
+        <FourPointStar className="h-2.5 w-2.5 text-[#99ccff]/80" />
+        {/* Compact SVG Barcode (4.jpg) */}
+        <svg viewBox="0 0 64 14" className="h-3.5 w-16 fill-white/45" aria-hidden="true">
+          <rect x="0" y="0" width="2" height="14" />
+          <rect x="4" y="0" width="1" height="14" />
+          <rect x="7" y="0" width="3" height="14" />
+          <rect x="12" y="0" width="1" height="14" />
+          <rect x="15" y="0" width="2" height="14" />
+          <rect x="20" y="0" width="4" height="14" />
+          <rect x="26" y="0" width="1" height="14" />
+          <rect x="29" y="0" width="2" height="14" />
+          <rect x="34" y="0" width="1" height="14" />
+          <rect x="37" y="0" width="3" height="14" />
+          <rect x="43" y="0" width="2" height="14" />
+          <rect x="47" y="0" width="1" height="14" />
+          <rect x="51" y="0" width="3" height="14" />
+          <rect x="56" y="0" width="1" height="14" />
+          <rect x="59" y="0" width="2" height="14" />
+        </svg>
+        <span>0 — 50 µm</span>
+      </div>
+
+      {/* Top-Left Forensic Case Stamp (1.jpg + 4.jpg) */}
+      <div className="pointer-events-none absolute left-3 top-3 z-20 hidden flex-col gap-1 border-l-2 border-white bg-[#020306]/80 px-3 py-2 backdrop-blur-md lg:flex">
+        <div className="flex items-center gap-1.5 font-mono text-[10px] tracking-widest text-[#99ccff]">
           <Microscope className="h-3.5 w-3.5" />
-          <span>CASE #CYT-2026 // STAIN-LAB</span>
+          <span>CASE #CYT-2026</span>
+          <FourPointStar className="h-2.5 w-2.5 text-white" />
         </div>
-        <div className="font-display text-sm font-bold uppercase tracking-wider text-[#ebe4cf]">
-          {viewMode === 'specimen' ? activeMeta.name : `DIVISÃO // ${divisionType === 'mitosis' ? 'MITOSE' : 'MEIOSE'}`}
+        <div className="font-display text-sm font-bold uppercase tracking-wider text-white">
+          {viewMode === 'specimen'
+            ? activeMeta.name
+            : `DIVISÃO // ${divisionType === 'mitosis' ? 'MITOSE' : 'MEIOSE'}`}
         </div>
-        <div className="font-mono text-[10px] text-[#c084fc]">
-          {viewMode === 'specimen' ? `${taxonomy.label} • ${taxonomy.size}` : 'SIMULAÇÃO REVERSÍVEL EM TEMPO REAL'}
+        <div className="font-mono text-[10px] text-slate-400">
+          {viewMode === 'specimen'
+            ? `${taxonomy.code} • ${taxonomy.size}`
+            : 'MOLECULAR DYNAMICS // REVERSÍVEL'}
         </div>
       </div>
 
-      {/* Top-Right Forensic Telemetry & Scale Block */}
-      <div className="marbled-header pointer-events-none absolute right-3 top-3 z-20 hidden border border-[#ebe4cf]/15 px-3 py-2 font-mono text-[10px] text-[#ebe4cf]/70 backdrop-blur-md xl:block">
+      {/* Top-Right Blueprint Taxonomic Block (2.jpg) */}
+      <div className="pointer-events-none absolute right-3 top-3 z-20 hidden border border-white/15 bg-[#020306]/75 px-3 py-2 font-mono text-[10px] text-slate-400 backdrop-blur-md xl:block">
         <div className="flex items-center justify-between gap-6">
-          <span className="text-[#c084fc]">STAIN</span>
-          <span className="text-[#ebe4cf]">{taxonomy.stain}</span>
+          <span className="text-[#6699ff]">DOMAIN</span>
+          <span className="text-white">{taxonomy.domain}</span>
         </div>
         <div className="mt-0.5 flex items-center justify-between gap-6">
-          <span className="text-[#dc2626]">MAG</span>
-          <span className="text-[#ebe4cf]">4000X // H&amp;E-FLUOR</span>
+          <span className="text-[#6699ff]">KINGDOM</span>
+          <span className="text-white">{taxonomy.kingdom}</span>
         </div>
-        {/* Technical Scale Bar */}
-        <div className="mt-2 flex items-center gap-1.5">
+        <div className="mt-2 flex items-center gap-1.5 text-[9px] text-slate-400">
           <span>0</span>
-          <div className="h-1.5 w-16 border-x border-b border-[#eab308]/80" />
+          <div className="h-1.5 w-16 border-x border-b border-white/60" />
           <span>50 µm</span>
         </div>
       </div>
 
-      {/* Top-Center Floating Mode & Specimen Bar */}
+      {/* Top-Center Floating Mode & Specimen Switcher */}
       <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex flex-col items-center gap-2 px-3">
-        <div className="reticle-box marbled-header pointer-events-auto flex flex-wrap items-center justify-center gap-1 border border-[#ebe4cf]/20 p-1 shadow-2xl backdrop-blur-xl">
-          {/* Primary Mode Switch */}
+        <div className="reticle-box pointer-events-auto flex flex-wrap items-center justify-center gap-1 border border-white/20 bg-[#020306]/88 p-1 shadow-2xl backdrop-blur-xl">
           <button
             type="button"
             onClick={() => setViewMode('specimen')}
             className={`px-3 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider transition-all ${
               viewMode === 'specimen'
-                ? 'bg-[#c084fc] text-[#09070b]'
-                : 'text-[#ebe4cf]/70 hover:bg-white/5 hover:text-[#ebe4cf]'
+                ? 'bg-white text-black'
+                : 'text-slate-400 hover:bg-white/5 hover:text-white'
             }`}
           >
             Espécimes 3D
@@ -158,17 +218,16 @@ export function ControlsHUD() {
             onClick={() => setViewMode('division')}
             className={`flex items-center gap-1.5 px-3 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider transition-all ${
               viewMode === 'division'
-                ? 'bg-[#eab308] text-[#09070b]'
-                : 'text-[#ebe4cf]/70 hover:bg-white/5 hover:text-[#ebe4cf]'
+                ? 'bg-[#6699ff] text-black'
+                : 'text-slate-400 hover:bg-white/5 hover:text-white'
             }`}
           >
             <GitBranch className="h-3.5 w-3.5" />
             <span>Divisão 3D</span>
           </button>
 
-          <span className="mx-1 hidden h-4 w-px bg-[#ebe4cf]/20 sm:inline-block" />
+          <span className="mx-1 hidden h-4 w-px bg-white/15 sm:inline-block" />
 
-          {/* Sub-selector: Cell Types OR Mitosis/Meiosis */}
           {viewMode === 'specimen' ? (
             CELL_TYPES.map((type) => {
               const meta = CELL_METADATA[type];
@@ -180,13 +239,12 @@ export function ControlsHUD() {
                   onClick={() => setCellType(type)}
                   className={`flex items-center gap-1.5 px-2.5 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-all ${
                     active
-                      ? 'border border-[#ebe4cf]/40 bg-[#ebe4cf]/12 text-[#ebe4cf]'
-                      : 'text-[#ebe4cf]/60 hover:bg-white/5 hover:text-[#ebe4cf]'
+                      ? 'border border-[#99ccff]/70 bg-[#3b82f6]/20 text-white'
+                      : 'text-slate-400 hover:bg-white/5 hover:text-slate-200'
                   }`}
                 >
-                  <span
-                    className="h-1.5 w-1.5"
-                    style={{ backgroundColor: meta.accentColor }}
+                  <FourPointStar
+                    className={`h-2.5 w-2.5 ${active ? 'text-[#99ccff]' : 'text-slate-600'}`}
                   />
                   <span>{meta.shortName}</span>
                 </button>
@@ -199,8 +257,8 @@ export function ControlsHUD() {
                 onClick={() => setDivisionType('mitosis')}
                 className={`px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-all ${
                   divisionType === 'mitosis'
-                    ? 'border border-[#eab308]/70 bg-[#eab308]/15 text-[#eab308]'
-                    : 'text-[#ebe4cf]/60 hover:bg-white/5 hover:text-[#ebe4cf]'
+                    ? 'border border-white/70 bg-white/15 text-white'
+                    : 'text-slate-400 hover:bg-white/5 hover:text-white'
                 }`}
               >
                 Mitose
@@ -210,8 +268,8 @@ export function ControlsHUD() {
                 onClick={() => setDivisionType('meiosis')}
                 className={`px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-all ${
                   divisionType === 'meiosis'
-                    ? 'border border-[#c084fc]/70 bg-[#c084fc]/15 text-[#c084fc]'
-                    : 'text-[#ebe4cf]/60 hover:bg-white/5 hover:text-[#ebe4cf]'
+                    ? 'border border-[#6699ff]/70 bg-[#3b82f6]/20 text-[#99ccff]'
+                    : 'text-slate-400 hover:bg-white/5 hover:text-white'
                 }`}
               >
                 Meiose
@@ -230,12 +288,14 @@ export function ControlsHUD() {
             title="Índice de organelas"
             className={`flex items-center gap-2 border px-2.5 py-2 font-mono text-[11px] uppercase tracking-wider backdrop-blur-md transition-all ${
               indexOpen
-                ? 'border-[#c4f000] bg-[#c4f000]/15 text-[#c4f000]'
-                : 'border-white/15 bg-[#05060a]/80 text-slate-200 hover:border-[#6699ff]/60'
+                ? 'border-white bg-white/15 text-white'
+                : 'border-white/15 bg-[#020306]/85 text-slate-300 hover:border-[#6699ff]/60 hover:text-white'
             }`}
           >
             <List className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Evidências ({getOrganellesByCell(cellType).length})</span>
+            <span className="hidden sm:inline">
+              Evidências ({getOrganellesByCell(cellType).length})
+            </span>
           </button>
         )}
 
@@ -246,8 +306,8 @@ export function ControlsHUD() {
             title={cutawayMode ? 'Ver membrana inteira' : 'Ver corte transversal'}
             className={`flex items-center gap-2 border px-2.5 py-2 font-mono text-[11px] uppercase tracking-wider backdrop-blur-md transition-all ${
               cutawayMode
-                ? 'border-[#6699ff] bg-[#6699ff]/15 text-[#99ccff]'
-                : 'border-white/15 bg-[#05060a]/80 text-slate-300 hover:border-white/30'
+                ? 'border-[#6699ff]/80 bg-[#3b82f6]/15 text-[#99ccff]'
+                : 'border-white/15 bg-[#020306]/85 text-slate-300 hover:border-white/35'
             }`}
           >
             {cutawayMode ? <Layers className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
@@ -259,13 +319,12 @@ export function ControlsHUD() {
           type="button"
           onClick={triggerResetCamera}
           title="Resetar câmera"
-          className="flex items-center gap-2 border border-white/15 bg-[#05060a]/80 px-2.5 py-2 font-mono text-[11px] uppercase tracking-wider text-slate-300 backdrop-blur-md transition-all hover:border-white/30 hover:text-white"
+          className="flex items-center gap-2 border border-white/15 bg-[#020306]/85 px-2.5 py-2 font-mono text-[11px] uppercase tracking-wider text-slate-300 backdrop-blur-md transition-all hover:border-white/40 hover:text-white"
         >
           <RotateCcw className="h-3.5 w-3.5" />
           <span className="hidden sm:inline">Reset</span>
         </button>
 
-        {/* Forensic Case Dossiers (Replaces conventional site nav!) */}
         <div className="my-1 h-px w-full bg-white/15" />
 
         <button
@@ -274,8 +333,8 @@ export function ControlsHUD() {
           title="Dossiê: Eucariontes vs Procariontes"
           className={`flex items-center gap-2 border px-2.5 py-2 font-mono text-[11px] uppercase tracking-wider backdrop-blur-md transition-all ${
             activeDossier === 'euk-prok'
-              ? 'border-[#c4f000] bg-[#c4f000]/15 text-[#c4f000]'
-              : 'border-white/15 bg-[#05060a]/80 text-slate-300 hover:border-[#c4f000]/50'
+              ? 'border-white bg-white/15 text-white'
+              : 'border-white/15 bg-[#020306]/85 text-slate-300 hover:border-[#6699ff]/60 hover:text-white'
           }`}
         >
           <Dna className="h-3.5 w-3.5" />
@@ -288,8 +347,8 @@ export function ControlsHUD() {
           title="Dossiê: Junções Celulares"
           className={`flex items-center gap-2 border px-2.5 py-2 font-mono text-[11px] uppercase tracking-wider backdrop-blur-md transition-all ${
             activeDossier === 'junctions'
-              ? 'border-[#c4f000] bg-[#c4f000]/15 text-[#c4f000]'
-              : 'border-white/15 bg-[#05060a]/80 text-slate-300 hover:border-[#c4f000]/50'
+              ? 'border-white bg-white/15 text-white'
+              : 'border-white/15 bg-[#020306]/85 text-slate-300 hover:border-[#6699ff]/60 hover:text-white'
           }`}
         >
           <Layers className="h-3.5 w-3.5" />
@@ -302,8 +361,8 @@ export function ControlsHUD() {
           title="Arquivo de Referências"
           className={`flex items-center gap-2 border px-2.5 py-2 font-mono text-[11px] uppercase tracking-wider backdrop-blur-md transition-all ${
             activeDossier === 'references'
-              ? 'border-[#c4f000] bg-[#c4f000]/15 text-[#c4f000]'
-              : 'border-white/15 bg-[#05060a]/80 text-slate-300 hover:border-[#c4f000]/50'
+              ? 'border-white bg-white/15 text-white'
+              : 'border-white/15 bg-[#020306]/85 text-slate-300 hover:border-[#6699ff]/60 hover:text-white'
           }`}
         >
           <BookOpen className="h-3.5 w-3.5" />
@@ -313,10 +372,11 @@ export function ControlsHUD() {
 
       {/* Collapsible Organelle Evidence Index */}
       {indexOpen && viewMode === 'specimen' && (
-        <aside className="reticle-box pointer-events-auto absolute bottom-3 left-3 top-24 z-30 flex w-72 max-w-[calc(100vw-1.5rem)] flex-col border border-white/15 bg-[#05060a]/95 shadow-2xl backdrop-blur-xl lg:top-28">
+        <aside className="reticle-box pointer-events-auto absolute bottom-3 left-3 top-24 z-30 flex w-72 max-w-[calc(100vw-1.5rem)] flex-col border border-white/20 bg-[#020306]/95 shadow-2xl backdrop-blur-xl lg:top-28">
           <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
             <div>
-              <span className="font-mono text-[10px] uppercase tracking-widest text-[#c4f000]">
+              <span className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest text-[#99ccff]">
+                <FourPointStar className="h-2.5 w-2.5 text-white" />
                 EVIDENCE INDEX
               </span>
               <h2 className="font-display text-sm font-bold uppercase text-white">
@@ -341,7 +401,7 @@ export function ControlsHUD() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="FILTRAR ESTRUTURA..."
-                className="w-full border border-white/15 bg-black/60 py-2 pl-8 pr-3 font-mono text-[11px] text-slate-100 placeholder:text-slate-600 focus:border-[#c4f000] focus:outline-none"
+                className="w-full border border-white/15 bg-black/70 py-2 pl-8 pr-3 font-mono text-[11px] text-slate-100 placeholder:text-slate-600 focus:border-[#6699ff] focus:outline-none"
               />
             </div>
           </div>
@@ -361,7 +421,7 @@ export function ControlsHUD() {
                     }}
                     className={`flex w-full items-center gap-2.5 border px-3 py-2 text-left transition-all ${
                       active
-                        ? 'border-[#c4f000] bg-[#c4f000]/10 text-white'
+                        ? 'border-white bg-white/10 text-white'
                         : 'border-transparent text-slate-300 hover:border-white/15 hover:bg-white/5'
                     }`}
                   >
@@ -388,20 +448,20 @@ export function ControlsHUD() {
         </aside>
       )}
 
-      {/* Bottom Interactive Cell Division Controls (Reversible Animation Player!) */}
+      {/* Bottom Interactive Cell Division Player */}
       {viewMode === 'division' && (
         <div className="pointer-events-none absolute inset-x-0 bottom-3 z-20 flex justify-center px-3">
-          <div className="reticle-box pointer-events-auto w-full max-w-3xl border border-white/15 bg-[#05060a]/92 p-3.5 shadow-2xl backdrop-blur-xl sm:p-4">
-            {/* Header row: Current Phase + Transport Controls */}
+          <div className="reticle-box pointer-events-auto w-full max-w-3xl border border-white/20 bg-[#020306]/92 p-3.5 shadow-2xl backdrop-blur-xl sm:p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
-                <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-[#c4f000]">
+                <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-[#99ccff]">
+                  <FourPointStar className="h-2.5 w-2.5 text-white" />
                   <span>
                     FASE {String(divisionPhaseIndex).padStart(2, '0')} /{' '}
                     {String(divisionSteps.length - 1).padStart(2, '0')}
                   </span>
                   <span className="text-slate-600">//</span>
-                  <span className="text-[#6699ff]">
+                  <span className="text-slate-300">
                     {divisionType === 'mitosis'
                       ? CELL_DIVISION.mitosis.badge
                       : CELL_DIVISION.meiosis.badge}
@@ -415,7 +475,6 @@ export function ControlsHUD() {
                 </h2>
               </div>
 
-              {/* Transport buttons: Reverse, Play/Pause, Forward */}
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
@@ -423,7 +482,7 @@ export function ControlsHUD() {
                     setDivisionPlaying(false);
                     prevDivisionPhase();
                   }}
-                  className="flex items-center gap-1 border border-white/20 bg-white/5 px-2.5 py-1.5 font-mono text-[11px] uppercase text-slate-200 transition-colors hover:border-[#6699ff] hover:text-white"
+                  className="flex items-center gap-1 border border-white/20 bg-white/5 px-2.5 py-1.5 font-mono text-[11px] uppercase text-slate-200 transition-colors hover:border-white hover:text-white"
                   title="Reverter para fase anterior"
                 >
                   <ChevronLeft className="h-3.5 w-3.5" />
@@ -435,8 +494,8 @@ export function ControlsHUD() {
                   onClick={toggleDivisionPlaying}
                   className={`flex items-center gap-1.5 border px-3 py-1.5 font-mono text-[11px] font-semibold uppercase transition-colors ${
                     isDivisionPlaying
-                      ? 'border-[#c4f000] bg-[#c4f000] text-slate-950'
-                      : 'border-[#c4f000]/60 bg-[#c4f000]/15 text-[#c4f000] hover:bg-[#c4f000]/25'
+                      ? 'border-white bg-white text-black'
+                      : 'border-[#6699ff] bg-[#3b82f6]/20 text-[#99ccff] hover:bg-[#3b82f6]/35'
                   }`}
                 >
                   {isDivisionPlaying ? (
@@ -458,7 +517,7 @@ export function ControlsHUD() {
                     setDivisionPlaying(false);
                     nextDivisionPhase();
                   }}
-                  className="flex items-center gap-1 border border-white/20 bg-white/5 px-2.5 py-1.5 font-mono text-[11px] uppercase text-slate-200 transition-colors hover:border-[#6699ff] hover:text-white"
+                  className="flex items-center gap-1 border border-white/20 bg-white/5 px-2.5 py-1.5 font-mono text-[11px] uppercase text-slate-200 transition-colors hover:border-white hover:text-white"
                   title="Avançar para próxima fase"
                 >
                   <span className="hidden sm:inline">Avançar</span>
@@ -480,7 +539,6 @@ export function ControlsHUD() {
               </div>
             </div>
 
-            {/* Interactive Timeline Scrubber */}
             <div className="mt-3 flex gap-1 overflow-x-auto pb-1">
               {divisionSteps.map((step, idx) => {
                 const active = idx === divisionPhaseIndex;
@@ -494,10 +552,10 @@ export function ControlsHUD() {
                     }}
                     className={`shrink-0 border px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider transition-all ${
                       active
-                        ? 'border-[#c4f000] bg-[#c4f000] font-bold text-slate-950'
+                        ? 'border-white bg-white font-bold text-black'
                         : idx < divisionPhaseIndex
-                          ? 'border-[#6699ff]/40 bg-[#6699ff]/15 text-[#99ccff]'
-                          : 'border-white/10 bg-black/40 text-slate-400 hover:border-white/30 hover:text-white'
+                          ? 'border-[#6699ff]/50 bg-[#3b82f6]/20 text-[#99ccff]'
+                          : 'border-white/10 bg-black/50 text-slate-400 hover:border-white/35 hover:text-white'
                     }`}
                   >
                     {String(idx).padStart(2, '0')} {step.title}
@@ -518,8 +576,10 @@ export function ControlsHUD() {
       {/* Subtle Bottom Hint in Specimen Mode */}
       {viewMode === 'specimen' && !selectedOrganelle && !activeDossier && (
         <div className="pointer-events-none absolute inset-x-0 bottom-4 z-10 flex justify-center px-4">
-          <div className="border border-white/15 bg-[#05060a]/80 px-4 py-1.5 font-mono text-[10px] uppercase tracking-widest text-slate-300 backdrop-blur-md">
-            ARRASTE PARA GIRAR • PINÇA/SCROLL ZOOM • CLIQUE NA ORGANELA PARA LAUDO
+          <div className="flex items-center gap-2 border border-white/15 bg-[#020306]/85 px-4 py-1.5 font-mono text-[10px] uppercase tracking-widest text-slate-300 backdrop-blur-md">
+            <FourPointStar className="h-2.5 w-2.5 text-[#99ccff]" />
+            <span>ARRASTE PARA GIRAR • ZOOM • CLIQUE NA ORGANELA</span>
+            <FourPointStar className="h-2.5 w-2.5 text-[#99ccff]" />
           </div>
         </div>
       )}

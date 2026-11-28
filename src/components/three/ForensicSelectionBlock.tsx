@@ -106,9 +106,9 @@ export const ForensicSelectionBlock = forwardRef<
           initial={{ opacity: 0, y: -4 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.18 }}
-          className="absolute -bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap bg-[#05060a]/85 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-[#c4f000] backdrop-blur-sm"
+          className="absolute -bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap bg-[#020306]/90 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-[#99ccff] backdrop-blur-sm"
         >
-          {name}
+          ✦ {name}
         </motion.div>
       </div>
     </motion.div>

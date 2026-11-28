@@ -26,15 +26,15 @@ export function DossierDrawer() {
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: 40 }}
           transition={{ type: 'spring', damping: 28, stiffness: 280 }}
-          className="reticle-box pointer-events-auto absolute inset-x-3 bottom-3 top-20 z-30 flex flex-col border border-[#ebe4cf]/20 bg-[#09070b]/95 shadow-2xl backdrop-blur-xl md:inset-x-auto md:bottom-4 md:right-4 md:top-20 md:w-[520px]"
+          className="reticle-box pointer-events-auto absolute inset-x-3 bottom-3 top-20 z-30 flex flex-col border border-white/20 bg-[#020306]/95 shadow-2xl backdrop-blur-xl md:inset-x-auto md:bottom-4 md:right-4 md:top-20 md:w-[520px]"
         >
           {/* Header */}
-          <div className="marbled-header flex items-center justify-between border-b border-[#ebe4cf]/15 px-5 py-3.5">
+          <div className="flex items-center justify-between border-b border-white/15 px-5 py-3.5">
             <div>
-              <span className="font-mono text-[10px] uppercase tracking-widest text-[#eab308]">
-                DOSSIÊ DE INVESTIGAÇÃO
+              <span className="font-mono text-[10px] uppercase tracking-widest text-[#99ccff]">
+                ✦ DOSSIÊ DE INVESTIGAÇÃO
               </span>
-              <h2 className="font-display text-lg font-bold uppercase text-[#ebe4cf]">
+              <h2 className="font-display text-lg font-bold uppercase text-white">
                 {activeDossier === 'euk-prok' && 'Eucariontes × Procariontes'}
                 {activeDossier === 'junctions' && 'Junções Celulares'}
                 {activeDossier === 'references' && 'Arquivo de Referências'}
@@ -91,8 +91,8 @@ export function DossierDrawer() {
                     </div>
                   </div>
 
-                  <div className="border border-[#c4f000]/30 bg-[#c4f000]/5 p-3.5">
-                    <span className="font-mono text-[10px] uppercase text-[#c4f000]">
+                  <div className="border border-white/20 bg-white/[0.03] p-3.5">
+                    <span className="font-mono text-[10px] uppercase text-[#99ccff]">
                       {EUKARYOTE_VS_PROKARYOTE.prokaryotes.badge}
                     </span>
                     <h3 className="mt-1 font-display text-sm font-bold uppercase text-white">
@@ -107,7 +107,7 @@ export function DossierDrawer() {
                       <button
                         type="button"
                         onClick={() => inspectCell('prokaryote')}
-                        className="inline-flex items-center gap-1 border border-[#c4f000]/50 bg-[#c4f000]/15 px-2 py-1 font-mono text-[10px] uppercase text-[#c4f000] hover:bg-[#c4f000]/25"
+                        className="inline-flex items-center gap-1 border border-white/40 bg-white/10 px-2 py-1 font-mono text-[10px] uppercase text-white hover:bg-white/20"
                       >
                         <Box className="h-3 w-3" />
                         <span>Procarionte 3D</span>
@@ -136,7 +136,7 @@ export function DossierDrawer() {
                             </span>
                           </div>
                           <div className="text-slate-400">
-                            <strong className="text-[#c4f000]">Proc:</strong>{' '}
+                            <strong className="text-white">Proc:</strong>{' '}
                             {row.prokaryote}
                           </div>
                         </div>
@@ -165,7 +165,7 @@ export function DossierDrawer() {
                           {item.name}
                         </h3>
                       </div>
-                      <p className="mt-0.5 font-mono text-[10px] uppercase text-[#c4f000]">
+                      <p className="mt-0.5 font-mono text-[10px] uppercase text-[#99ccff]">
                         {item.role}
                       </p>
                       <p className="mt-2.5 text-slate-300">{item.description}</p>
@@ -197,17 +197,17 @@ export function DossierDrawer() {
                     href={ref.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="group flex items-start justify-between gap-3 border border-white/10 bg-black/45 p-3 transition-colors hover:border-[#c4f000]"
+                    className="group flex items-start justify-between gap-3 border border-white/10 bg-black/50 p-3 transition-colors hover:border-[#6699ff]"
                   >
                     <div>
                       <div className="font-mono text-[10px] uppercase text-[#6699ff]">
                         {ref.category} // {ref.source}
                       </div>
-                      <div className="mt-0.5 text-xs font-medium text-slate-100 group-hover:text-[#c4f000]">
+                      <div className="mt-0.5 text-xs font-medium text-slate-100 group-hover:text-[#99ccff]">
                         {ref.title}
                       </div>
                     </div>
-                    <ExternalLink className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-500 group-hover:text-[#c4f000]" />
+                    <ExternalLink className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-500 group-hover:text-white" />
                   </a>
                 ))}
               </div>

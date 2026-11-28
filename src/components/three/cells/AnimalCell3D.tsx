@@ -13,13 +13,11 @@ import {
   VacuoleMesh,
 } from '@/components/three/organelles/OrganelleShapes';
 import { useCellStore } from '@/store/useCellStore';
-import { getHistologicalStainTexture } from '@/components/three/textures/stainTextures';
 
 export function AnimalCell3D() {
   const selected = useCellStore((s) => s.selectedOrganelle);
   const hovered = useCellStore((s) => s.hoveredOrganelle);
   const cutawayMode = useCellStore((s) => s.cutawayMode);
-  const stainTex = useMemo(() => getHistologicalStainTexture(), []);
 
   const isHighlighted = (id: string) => selected === id || hovered === id;
 
@@ -68,14 +66,13 @@ export function AnimalCell3D() {
             ]}
           />
           <meshPhysicalMaterial
-            map={stainTex}
-            color="#c084fc"
-            emissive="#7e22ce"
+            color="#3b82f6"
+            emissive="#1d4ed8"
             emissiveIntensity={isHighlighted('membrana-plasmatica') ? 0.55 : 0.22}
-            roughness={0.32}
-            metalness={0.04}
+            roughness={0.2}
+            metalness={0.08}
             transparent
-            opacity={cutawayMode ? 0.58 : 0.28}
+            opacity={cutawayMode ? 0.48 : 0.22}
             side={THREE.DoubleSide}
             depthWrite={false}
           />
@@ -89,13 +86,12 @@ export function AnimalCell3D() {
             args={[2.68, 36, 28, 0, Math.PI * 2, Math.PI * 0.52, Math.PI * 0.48]}
           />
           <meshPhysicalMaterial
-            map={stainTex}
-            color="#e9d5ff"
-            emissive="#9333ea"
+            color="#99ccff"
+            emissive="#1e40af"
             emissiveIntensity={isHighlighted('citoplasma') ? 0.4 : 0.14}
-            roughness={0.45}
+            roughness={0.35}
             transparent
-            opacity={0.28}
+            opacity={0.2}
             side={THREE.DoubleSide}
             depthWrite={false}
           />
