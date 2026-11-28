@@ -17,6 +17,12 @@
     background-color: #020306;
     color: #e2e8f0;
     font-family: var(--font-sans);
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button {
+    touch-action: manipulation;
   }
 }
 

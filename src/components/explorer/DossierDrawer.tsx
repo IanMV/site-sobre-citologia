@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, type PanInfo } from 'framer-motion';
 import { Box, Check, ExternalLink, X } from 'lucide-react';
 import {
   CELL_JUNCTIONS,
@@ -6,15 +6,24 @@ import {
   REFERENCES,
 } from '@/data/topics';
 import { useCellStore } from '@/store/useCellStore';
+import { useViewportProfile } from '@/hooks/useViewportProfile';
 
 export function DossierDrawer() {
   const activeDossier = useCellStore((s) => s.activeDossier);
   const setActiveDossier = useCellStore((s) => s.setActiveDossier);
   const setCellType = useCellStore((s) => s.setCellType);
+  const { isMobile } = useViewportProfile();
 
   const inspectCell = (type: 'animal' | 'plant' | 'prokaryote') => {
     setCellType(type);
     setActiveDossier(null);
+  };
+
+  const handleDragEnd = (_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
+    if (!isMobile) return;
+    if (info.offset.y > 75 || info.velocity.y > 460) {
+      setActiveDossier(null);
+    }
   };
 
   return (
@@ -22,33 +31,44 @@ export function DossierDrawer() {
       {activeDossier && (
         <motion.aside
           key={activeDossier}
-          initial={{ opacity: 0, x: 40 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: 40 }}
-          transition={{ type: 'spring', damping: 28, stiffness: 280 }}
-          className="reticle-box pointer-events-auto absolute inset-x-3 bottom-3 top-20 z-30 flex flex-col border border-white/20 bg-[#020306]/95 shadow-2xl backdrop-blur-xl md:inset-x-auto md:bottom-4 md:right-4 md:top-20 md:w-[520px]"
+          initial={isMobile ? { opacity: 0, y: 120 } : { opacity: 0, x: 40 }}
+          animate={{ opacity: 1, x: 0, y: 0 }}
+          exit={isMobile ? { opacity: 0, y: 120 } : { opacity: 0, x: 40 }}
+          transition={{ type: 'spring', damping: 30, stiffness: 320, mass: 0.9 }}
+          className="reticle-box pointer-events-auto absolute inset-x-0 bottom-0 top-24 z-30 flex flex-col border-t border-white/20 bg-[#020306]/96 pb-[env(safe-area-inset-bottom)] shadow-2xl backdrop-blur-xl will-change-transform md:inset-x-auto md:bottom-4 md:right-4 md:top-20 md:w-[520px] md:border md:pb-0"
         >
-          {/* Header */}
-          <div className="flex items-center justify-between border-b border-white/15 px-5 py-3.5">
-            <div>
-              <span className="font-mono text-[10px] uppercase tracking-widest text-[#99ccff]">
-                ✦ DOSSIÊ DE INVESTIGAÇÃO
-              </span>
-              <h2 className="font-display text-lg font-bold uppercase text-white">
-                {activeDossier === 'euk-prok' && 'Eucariontes × Procariontes'}
-                {activeDossier === 'junctions' && 'Junções Celulares'}
-                {activeDossier === 'references' && 'Arquivo de Referências'}
-              </h2>
+          {/* Swipeable Header */}
+          <motion.div
+            drag={isMobile ? 'y' : false}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={0.18}
+            onDragEnd={handleDragEnd}
+            className="flex flex-col border-b border-white/15 px-4 pb-3 pt-2 md:px-5 md:py-3.5"
+          >
+            <div className="mb-1.5 flex justify-center py-1 md:hidden">
+              <div className="h-1.5 w-14 bg-white/50" />
             </div>
-            <button
-              type="button"
-              onClick={() => setActiveDossier(null)}
-              className="p-1.5 text-slate-400 hover:bg-white/10 hover:text-white"
-              aria-label="Fechar dossiê"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
+            <div className="flex items-center justify-between">
+              <div>
+                <span className="font-mono text-[10px] uppercase tracking-widest text-[#99ccff]">
+                  ✦ DOSSIÊ DE INVESTIGAÇÃO
+                </span>
+                <h2 className="font-display text-base font-bold uppercase text-white sm:text-lg">
+                  {activeDossier === 'euk-prok' && 'Eucariontes × Procariontes'}
+                  {activeDossier === 'junctions' && 'Junções Celulares'}
+                  {activeDossier === 'references' && 'Arquivo de Referências'}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveDossier(null)}
+                className="flex h-10 w-10 items-center justify-center text-slate-400 hover:bg-white/10 hover:text-white"
+                aria-label="Fechar dossiê"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          </motion.div>
 
           {/* Body */}
           <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4 text-xs leading-relaxed text-slate-300">

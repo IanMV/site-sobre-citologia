@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, type PanInfo } from 'framer-motion';
 import {
   CheckCircle2,
   ChevronDown,
@@ -12,45 +12,73 @@ import {
 } from 'lucide-react';
 import { CELL_METADATA, ORGANELLES } from '@/data/organelles';
 import { useCellStore } from '@/store/useCellStore';
+import { useViewportProfile } from '@/hooks/useViewportProfile';
 
 export function OrganellePanel() {
   const selectedId = useCellStore((s) => s.selectedOrganelle);
   const currentCell = useCellStore((s) => s.cellType);
   const selectOrganelle = useCellStore((s) => s.selectOrganelle);
   const setCellType = useCellStore((s) => s.setCellType);
+  const { isMobile } = useViewportProfile();
 
   const [mobileExpanded, setMobileExpanded] = useState(false);
   const [openDetailIdx, setOpenDetailIdx] = useState<number | null>(null);
 
   const organelle = selectedId ? ORGANELLES[selectedId] : null;
 
+  const handleClose = () => {
+    selectOrganelle(null);
+    setMobileExpanded(false);
+    setOpenDetailIdx(null);
+  };
+
+  const handleDragEnd = (_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
+    if (!isMobile) return;
+    const { offset, velocity } = info;
+    if (offset.y < -55 || velocity.y < -420) {
+      setMobileExpanded(true);
+    } else if (offset.y > 70 || velocity.y > 460) {
+      if (mobileExpanded) {
+        setMobileExpanded(false);
+      } else {
+        handleClose();
+      }
+    }
+  };
+
   return (
     <AnimatePresence>
       {organelle && (
         <motion.aside
           key={organelle.id}
-          initial={{ opacity: 0, x: 32, y: 20 }}
+          initial={isMobile ? { opacity: 0, y: 120 } : { opacity: 0, x: 36 }}
           animate={{ opacity: 1, x: 0, y: 0 }}
-          exit={{ opacity: 0, x: 32, y: 20 }}
-          transition={{ type: 'spring', damping: 28, stiffness: 280 }}
-          className={`reticle-box pointer-events-auto absolute z-30 flex flex-col border-white/20 bg-[#020306]/95 shadow-2xl backdrop-blur-xl
+          exit={isMobile ? { opacity: 0, y: 120 } : { opacity: 0, x: 36 }}
+          transition={{ type: 'spring', damping: 30, stiffness: 320, mass: 0.9 }}
+          className={`reticle-box pointer-events-auto absolute z-30 flex flex-col border-white/20 bg-[#020306]/96 pb-[env(safe-area-inset-bottom)] shadow-2xl backdrop-blur-xl will-change-transform
             inset-x-0 bottom-0 border-t
-            md:inset-x-auto md:bottom-4 md:right-4 md:top-20 md:w-[410px] md:border
-            ${mobileExpanded ? 'h-[82dvh] md:h-auto' : 'max-h-[48dvh] md:max-h-none'}
+            md:inset-x-auto md:bottom-4 md:right-4 md:top-20 md:w-[410px] md:border md:pb-0
+            ${mobileExpanded ? 'h-[84dvh] md:h-auto' : 'max-h-[44dvh] md:max-h-none'}
           `}
         >
-          {/* Header */}
-          <div className="flex flex-col border-b border-white/15 px-5 pb-3.5 pt-2.5 md:pt-4">
-            <div className="mb-2 flex justify-center md:hidden">
+          {/* Swipeable Mobile Handle + Header */}
+          <motion.div
+            drag={isMobile ? 'y' : false}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={0.18}
+            onDragEnd={handleDragEnd}
+            className="flex flex-col border-b border-white/15 px-4 pb-3 pt-2 md:px-5 md:pb-3.5 md:pt-4"
+          >
+            <div className="mb-1.5 flex justify-center py-1 md:hidden">
               <button
                 type="button"
                 onClick={() => setMobileExpanded((v) => !v)}
-                className="h-1 w-12 bg-white/60"
-                aria-label="Expandir ou recolher laudo"
+                className="h-1.5 w-14 bg-white/60"
+                aria-label="Arraste ou toque para expandir ou recolher laudo"
               />
             </div>
 
-            <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-[#99ccff]">
                   <span>✦ LAUDO FORENSE</span>
@@ -62,7 +90,7 @@ export function OrganellePanel() {
                     className="h-2.5 w-2.5 shrink-0"
                     style={{ backgroundColor: organelle.color }}
                   />
-                  <h2 className="truncate font-display text-lg font-bold uppercase tracking-wide text-white">
+                  <h2 className="truncate font-display text-base font-bold uppercase tracking-wide text-white sm:text-lg">
                     {organelle.name}
                   </h2>
                 </div>
@@ -73,7 +101,7 @@ export function OrganellePanel() {
                 <button
                   type="button"
                   onClick={() => setMobileExpanded((v) => !v)}
-                  className="p-1.5 text-slate-400 hover:bg-white/10 hover:text-white md:hidden"
+                  className="flex h-10 w-10 items-center justify-center text-slate-400 hover:bg-white/10 hover:text-white md:hidden"
                   aria-label={mobileExpanded ? 'Recolher' : 'Expandir'}
                 >
                   {mobileExpanded ? (
@@ -84,12 +112,8 @@ export function OrganellePanel() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    selectOrganelle(null);
-                    setMobileExpanded(false);
-                    setOpenDetailIdx(null);
-                  }}
-                  className="p-1.5 text-slate-400 hover:bg-white/10 hover:text-white"
+                  onClick={handleClose}
+                  className="flex h-10 w-10 items-center justify-center text-slate-400 hover:bg-white/10 hover:text-white"
                   aria-label="Fechar laudo"
                 >
                   <X className="h-4 w-4" />
@@ -98,7 +122,7 @@ export function OrganellePanel() {
             </div>
 
             {/* Presence badges */}
-            <div className="mt-3 flex flex-wrap items-center gap-1.5">
+            <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
               <span className="font-mono text-[10px] uppercase text-slate-500">
                 DETECTADA EM:
               </span>
@@ -110,7 +134,7 @@ export function OrganellePanel() {
                     key={type}
                     type="button"
                     onClick={() => setCellType(type)}
-                    className={`border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider transition-colors ${
+                    className={`min-h-[28px] border px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider transition-colors ${
                       isCurrent
                         ? 'border-[#6699ff] bg-[#6699ff]/20 text-white'
                         : 'border-white/15 bg-white/5 text-slate-400 hover:text-white'
@@ -121,7 +145,7 @@ export function OrganellePanel() {
                 );
               })}
             </div>
-          </div>
+          </motion.div>
 
           {/* Scrollable Body */}
           <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4 text-sm leading-relaxed text-slate-300">

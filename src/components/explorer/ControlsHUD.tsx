@@ -7,6 +7,7 @@ import {
   ChevronUp,
   Dna,
   Eye,
+  FolderOpen,
   GitBranch,
   Layers,
   List,
@@ -80,8 +81,11 @@ export function ControlsHUD() {
   const setActiveDossier = useCellStore((s) => s.setActiveDossier);
 
   const [indexOpen, setIndexOpen] = useState(false);
+  const [dossierMenuOpen, setDossierMenuOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [divisionNotesOpen, setDivisionNotesOpen] = useState(true);
+  const [divisionNotesOpen, setDivisionNotesOpen] = useState(
+    () => typeof window === 'undefined' || window.innerHeight >= 720,
+  );
 
   useEffect(() => {
     if (viewMode !== 'division' || !isDivisionPlaying) return;
@@ -120,15 +124,17 @@ export function ControlsHUD() {
   const currentDivisionStep = divisionSteps[divisionPhaseIndex] ?? divisionSteps[0];
   const activeMeta = CELL_METADATA[cellType];
   const taxonomy = TAXONOMY_META[cellType];
+  const showMobileDock =
+    viewMode === 'specimen' && !selectedOrganelle && !activeDossier && !indexOpen;
 
   return (
     <>
-      {/* Cold Blueprint Grid + Analog Grain + Abyssal Chiaroscuro Vignette (1, 2, 3, 4.jpg) */}
+      {/* Cold Blueprint Grid + Analog Grain + Abyssal Chiaroscuro Vignette */}
       <div className="forensic-grid pointer-events-none absolute inset-0 z-10" />
       <div className="forensic-grain pointer-events-none absolute inset-0 z-10" />
       <div className="abyssal-vignette pointer-events-none absolute inset-0 z-10" />
 
-      {/* Decorative 4-point star & chemistry ruler telemetry along margins (4.jpg) */}
+      {/* Desktop Decorative Margin Telemetry */}
       <div className="pointer-events-none absolute bottom-16 left-4 z-10 hidden flex-col items-center gap-2 font-mono text-[9px] text-[#99ccff]/45 lg:flex">
         <span>01</span>
         <div className="h-8 w-px bg-white/20" />
@@ -142,7 +148,6 @@ export function ControlsHUD() {
       <div className="pointer-events-none absolute bottom-4 right-4 z-10 hidden items-center gap-3 font-mono text-[9px] tracking-widest text-white/45 xl:flex">
         <span className="text-[#99ccff]/60">+ + +</span>
         <FourPointStar className="h-2.5 w-2.5 text-[#99ccff]/80" />
-        {/* Compact SVG Barcode (4.jpg) */}
         <svg viewBox="0 0 64 14" className="h-3.5 w-16 fill-white/45" aria-hidden="true">
           <rect x="0" y="0" width="2" height="14" />
           <rect x="4" y="0" width="1" height="14" />
@@ -163,7 +168,7 @@ export function ControlsHUD() {
         <span>0 — 50 µm</span>
       </div>
 
-      {/* Top-Left Forensic Case Stamp (1.jpg + 4.jpg) */}
+      {/* Desktop Top-Left Forensic Case Stamp */}
       <div className="pointer-events-none absolute left-3 top-3 z-20 hidden flex-col gap-1 border-l-2 border-white bg-[#020306]/80 px-3 py-2 backdrop-blur-md lg:flex">
         <div className="flex items-center gap-1.5 font-mono text-[10px] tracking-widest text-[#99ccff]">
           <Microscope className="h-3.5 w-3.5" />
@@ -182,7 +187,7 @@ export function ControlsHUD() {
         </div>
       </div>
 
-      {/* Top-Right Blueprint Taxonomic Block (2.jpg) */}
+      {/* Desktop Top-Right Blueprint Taxonomic Block */}
       <div className="pointer-events-none absolute right-3 top-3 z-20 hidden border border-white/15 bg-[#020306]/75 px-3 py-2 font-mono text-[10px] text-slate-400 backdrop-blur-md xl:block">
         <div className="flex items-center justify-between gap-6">
           <span className="text-[#6699ff]">DOMAIN</span>
@@ -199,88 +204,101 @@ export function ControlsHUD() {
         </div>
       </div>
 
-      {/* Top-Center Floating Mode & Specimen Switcher */}
-      <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex flex-col items-center gap-2 px-3">
-        <div className="reticle-box pointer-events-auto flex flex-wrap items-center justify-center gap-1 border border-white/20 bg-[#020306]/88 p-1 shadow-2xl backdrop-blur-xl">
-          <button
-            type="button"
-            onClick={() => setViewMode('specimen')}
-            className={`px-3 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider transition-all ${
-              viewMode === 'specimen'
-                ? 'bg-white text-black'
-                : 'text-slate-400 hover:bg-white/5 hover:text-white'
-            }`}
-          >
-            Espécimes 3D
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode('division')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider transition-all ${
-              viewMode === 'division'
-                ? 'bg-[#6699ff] text-black'
-                : 'text-slate-400 hover:bg-white/5 hover:text-white'
-            }`}
-          >
-            <GitBranch className="h-3.5 w-3.5" />
-            <span>Divisão 3D</span>
-          </button>
+      {/* Mobile-First Top Bar: Compact 2-tier on mobile, single unified bar on md+ */}
+      <div className="pointer-events-none absolute inset-x-0 top-2 z-20 flex flex-col items-center gap-1.5 px-2.5 pt-[env(safe-area-inset-top)] md:top-3">
+        <div className="reticle-box pointer-events-auto flex w-full max-w-md flex-col gap-1 border border-white/20 bg-[#020306]/90 p-1 shadow-2xl backdrop-blur-xl md:w-auto md:max-w-none md:flex-row md:items-center">
+          {/* Primary Mode Switch */}
+          <div className="grid grid-cols-2 gap-1 md:flex">
+            <button
+              type="button"
+              onClick={() => {
+                setViewMode('specimen');
+                setDossierMenuOpen(false);
+              }}
+              className={`min-h-[38px] px-3 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider transition-all md:min-h-0 ${
+                viewMode === 'specimen'
+                  ? 'bg-white text-black'
+                  : 'text-slate-400 hover:bg-white/5 hover:text-white'
+              }`}
+            >
+              Espécimes 3D
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setViewMode('division');
+                setDossierMenuOpen(false);
+                setIndexOpen(false);
+              }}
+              className={`flex min-h-[38px] items-center justify-center gap-1.5 px-3 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider transition-all md:min-h-0 ${
+                viewMode === 'division'
+                  ? 'bg-[#6699ff] text-black'
+                  : 'text-slate-400 hover:bg-white/5 hover:text-white'
+              }`}
+            >
+              <GitBranch className="h-3.5 w-3.5" />
+              <span>Divisão 3D</span>
+            </button>
+          </div>
 
-          <span className="mx-1 hidden h-4 w-px bg-white/15 sm:inline-block" />
+          <span className="mx-1 hidden h-4 w-px bg-white/15 md:inline-block" />
 
-          {viewMode === 'specimen' ? (
-            CELL_TYPES.map((type) => {
-              const meta = CELL_METADATA[type];
-              const active = cellType === type;
-              return (
+          {/* Sub-selector: Cell Types OR Mitosis/Meiosis */}
+          <div className="flex items-center justify-center gap-1 overflow-x-auto">
+            {viewMode === 'specimen' ? (
+              CELL_TYPES.map((type) => {
+                const meta = CELL_METADATA[type];
+                const active = cellType === type;
+                return (
+                  <button
+                    key={type}
+                    type="button"
+                    onClick={() => setCellType(type)}
+                    className={`flex min-h-[34px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider transition-all md:min-h-0 md:flex-none md:py-1.5 md:text-[11px] ${
+                      active
+                        ? 'border border-[#99ccff]/70 bg-[#3b82f6]/20 text-white'
+                        : 'text-slate-400 hover:bg-white/5 hover:text-slate-200'
+                    }`}
+                  >
+                    <FourPointStar
+                      className={`h-2.5 w-2.5 ${active ? 'text-[#99ccff]' : 'text-slate-600'}`}
+                    />
+                    <span>{meta.shortName}</span>
+                  </button>
+                );
+              })
+            ) : (
+              <>
                 <button
-                  key={type}
                   type="button"
-                  onClick={() => setCellType(type)}
-                  className={`flex items-center gap-1.5 px-2.5 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-all ${
-                    active
-                      ? 'border border-[#99ccff]/70 bg-[#3b82f6]/20 text-white'
-                      : 'text-slate-400 hover:bg-white/5 hover:text-slate-200'
+                  onClick={() => setDivisionType('mitosis')}
+                  className={`min-h-[34px] flex-1 px-3 py-1 font-mono text-[10px] uppercase tracking-wider transition-all md:min-h-0 md:flex-none md:py-1.5 md:text-[11px] ${
+                    divisionType === 'mitosis'
+                      ? 'border border-white/70 bg-white/15 text-white'
+                      : 'text-slate-400 hover:bg-white/5 hover:text-white'
                   }`}
                 >
-                  <FourPointStar
-                    className={`h-2.5 w-2.5 ${active ? 'text-[#99ccff]' : 'text-slate-600'}`}
-                  />
-                  <span>{meta.shortName}</span>
+                  Mitose
                 </button>
-              );
-            })
-          ) : (
-            <>
-              <button
-                type="button"
-                onClick={() => setDivisionType('mitosis')}
-                className={`px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-all ${
-                  divisionType === 'mitosis'
-                    ? 'border border-white/70 bg-white/15 text-white'
-                    : 'text-slate-400 hover:bg-white/5 hover:text-white'
-                }`}
-              >
-                Mitose
-              </button>
-              <button
-                type="button"
-                onClick={() => setDivisionType('meiosis')}
-                className={`px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-all ${
-                  divisionType === 'meiosis'
-                    ? 'border border-[#6699ff]/70 bg-[#3b82f6]/20 text-[#99ccff]'
-                    : 'text-slate-400 hover:bg-white/5 hover:text-white'
-                }`}
-              >
-                Meiose
-              </button>
-            </>
-          )}
+                <button
+                  type="button"
+                  onClick={() => setDivisionType('meiosis')}
+                  className={`min-h-[34px] flex-1 px-3 py-1 font-mono text-[10px] uppercase tracking-wider transition-all md:min-h-0 md:flex-none md:py-1.5 md:text-[11px] ${
+                    divisionType === 'meiosis'
+                      ? 'border border-[#6699ff]/70 bg-[#3b82f6]/20 text-[#99ccff]'
+                      : 'text-slate-400 hover:bg-white/5 hover:text-white'
+                  }`}
+                >
+                  Meiose
+                </button>
+              </>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Left Vertical Forensic Tool Rack & Dossiers */}
-      <div className="pointer-events-auto absolute left-3 top-24 z-20 flex flex-col gap-1.5 lg:top-28">
+      {/* Desktop Left Vertical Tool Rack (hidden on mobile; replaced by Thumb-Zone Bottom Dock) */}
+      <div className="pointer-events-auto absolute left-3 top-24 z-20 hidden flex-col gap-1.5 md:flex lg:top-28">
         {viewMode === 'specimen' && (
           <button
             type="button"
@@ -293,9 +311,7 @@ export function ControlsHUD() {
             }`}
           >
             <List className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">
-              Evidências ({getOrganellesByCell(cellType).length})
-            </span>
+            <span>Evidências ({getOrganellesByCell(cellType).length})</span>
           </button>
         )}
 
@@ -311,7 +327,7 @@ export function ControlsHUD() {
             }`}
           >
             {cutawayMode ? <Layers className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-            <span className="hidden sm:inline">{cutawayMode ? 'Corte' : 'Inteira'}</span>
+            <span>{cutawayMode ? 'Corte' : 'Inteira'}</span>
           </button>
         )}
 
@@ -322,7 +338,7 @@ export function ControlsHUD() {
           className="flex items-center gap-2 border border-white/15 bg-[#020306]/85 px-2.5 py-2 font-mono text-[11px] uppercase tracking-wider text-slate-300 backdrop-blur-md transition-all hover:border-white/40 hover:text-white"
         >
           <RotateCcw className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">Reset</span>
+          <span>Reset</span>
         </button>
 
         <div className="my-1 h-px w-full bg-white/15" />
@@ -330,7 +346,6 @@ export function ControlsHUD() {
         <button
           type="button"
           onClick={() => setActiveDossier('euk-prok')}
-          title="Dossiê: Eucariontes vs Procariontes"
           className={`flex items-center gap-2 border px-2.5 py-2 font-mono text-[11px] uppercase tracking-wider backdrop-blur-md transition-all ${
             activeDossier === 'euk-prok'
               ? 'border-white bg-white/15 text-white'
@@ -338,13 +353,12 @@ export function ControlsHUD() {
           }`}
         >
           <Dna className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">Euc × Proc</span>
+          <span>Euc × Proc</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveDossier('junctions')}
-          title="Dossiê: Junções Celulares"
           className={`flex items-center gap-2 border px-2.5 py-2 font-mono text-[11px] uppercase tracking-wider backdrop-blur-md transition-all ${
             activeDossier === 'junctions'
               ? 'border-white bg-white/15 text-white'
@@ -352,13 +366,12 @@ export function ControlsHUD() {
           }`}
         >
           <Layers className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">Junções</span>
+          <span>Junções</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveDossier('references')}
-          title="Arquivo de Referências"
           className={`flex items-center gap-2 border px-2.5 py-2 font-mono text-[11px] uppercase tracking-wider backdrop-blur-md transition-all ${
             activeDossier === 'references'
               ? 'border-white bg-white/15 text-white'
@@ -366,13 +379,103 @@ export function ControlsHUD() {
           }`}
         >
           <BookOpen className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">Fontes</span>
+          <span>Fontes</span>
         </button>
       </div>
 
-      {/* Collapsible Organelle Evidence Index */}
+      {/* MOBILE-FIRST THUMB-ZONE BOTTOM DOCK (< md) */}
+      {showMobileDock && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-3 z-20 flex flex-col items-center gap-2 px-3 pb-[env(safe-area-inset-bottom)] md:hidden">
+          {/* Compact Dossier Popover above Bottom Dock */}
+          {dossierMenuOpen && (
+            <div className="reticle-box pointer-events-auto grid w-full max-w-sm grid-cols-3 gap-1 border border-white/20 bg-[#020306]/95 p-1.5 shadow-2xl backdrop-blur-xl">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveDossier('euk-prok');
+                  setDossierMenuOpen(false);
+                }}
+                className="flex min-h-[44px] flex-col items-center justify-center gap-1 border border-white/10 bg-white/5 px-2 font-mono text-[10px] uppercase text-slate-200 active:bg-white/15"
+              >
+                <Dna className="h-4 w-4 text-[#99ccff]" />
+                <span>Euc×Proc</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveDossier('junctions');
+                  setDossierMenuOpen(false);
+                }}
+                className="flex min-h-[44px] flex-col items-center justify-center gap-1 border border-white/10 bg-white/5 px-2 font-mono text-[10px] uppercase text-slate-200 active:bg-white/15"
+              >
+                <Layers className="h-4 w-4 text-[#99ccff]" />
+                <span>Junções</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveDossier('references');
+                  setDossierMenuOpen(false);
+                }}
+                className="flex min-h-[44px] flex-col items-center justify-center gap-1 border border-white/10 bg-white/5 px-2 font-mono text-[10px] uppercase text-slate-200 active:bg-white/15"
+              >
+                <BookOpen className="h-4 w-4 text-[#99ccff]" />
+                <span>Fontes</span>
+              </button>
+            </div>
+          )}
+
+          {/* 4 Thumb-Friendly Action Buttons (>= 44px touch targets) */}
+          <div className="reticle-box pointer-events-auto grid w-full max-w-sm grid-cols-4 gap-1 border border-white/20 bg-[#020306]/92 p-1 shadow-2xl backdrop-blur-xl">
+            <button
+              type="button"
+              onClick={() => {
+                setDossierMenuOpen(false);
+                setIndexOpen(true);
+              }}
+              className="flex min-h-[46px] flex-col items-center justify-center gap-1 font-mono text-[10px] uppercase text-slate-200 active:bg-white/10"
+            >
+              <List className="h-4 w-4 text-[#99ccff]" />
+              <span>Lista</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleCutaway}
+              className={`flex min-h-[46px] flex-col items-center justify-center gap-1 font-mono text-[10px] uppercase active:bg-white/10 ${
+                cutawayMode ? 'bg-[#3b82f6]/15 text-[#99ccff]' : 'text-slate-300'
+              }`}
+            >
+              {cutawayMode ? <Layers className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              <span>{cutawayMode ? 'Corte' : 'Inteira'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={triggerResetCamera}
+              className="flex min-h-[46px] flex-col items-center justify-center gap-1 font-mono text-[10px] uppercase text-slate-200 active:bg-white/10"
+            >
+              <RotateCcw className="h-4 w-4" />
+              <span>Reset</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setDossierMenuOpen((v) => !v)}
+              className={`flex min-h-[46px] flex-col items-center justify-center gap-1 font-mono text-[10px] uppercase active:bg-white/10 ${
+                dossierMenuOpen ? 'bg-white text-black' : 'text-slate-200'
+              }`}
+            >
+              <FolderOpen className="h-4 w-4" />
+              <span>Dossiês</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Collapsible Organelle Evidence Index (Full bottom drawer on mobile, left panel on desktop) */}
       {indexOpen && viewMode === 'specimen' && (
-        <aside className="reticle-box pointer-events-auto absolute bottom-3 left-3 top-24 z-30 flex w-72 max-w-[calc(100vw-1.5rem)] flex-col border border-white/20 bg-[#020306]/95 shadow-2xl backdrop-blur-xl lg:top-28">
+        <aside className="reticle-box pointer-events-auto absolute inset-x-3 bottom-3 top-28 z-30 flex flex-col border border-white/20 bg-[#020306]/96 pb-[env(safe-area-inset-bottom)] shadow-2xl backdrop-blur-xl md:inset-x-auto md:left-3 md:top-24 md:w-72 lg:top-28">
           <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
             <div>
               <span className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest text-[#99ccff]">
@@ -386,7 +489,7 @@ export function ControlsHUD() {
             <button
               type="button"
               onClick={() => setIndexOpen(false)}
-              className="p-1 text-slate-400 hover:bg-white/10 hover:text-white"
+              className="flex h-10 w-10 items-center justify-center text-slate-400 hover:bg-white/10 hover:text-white"
               aria-label="Fechar índice"
             >
               <X className="h-4 w-4" />
@@ -401,7 +504,7 @@ export function ControlsHUD() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="FILTRAR ESTRUTURA..."
-                className="w-full border border-white/15 bg-black/70 py-2 pl-8 pr-3 font-mono text-[11px] text-slate-100 placeholder:text-slate-600 focus:border-[#6699ff] focus:outline-none"
+                className="min-h-[42px] w-full border border-white/15 bg-black/70 py-2 pl-8 pr-3 font-mono text-xs text-slate-100 placeholder:text-slate-600 focus:border-[#6699ff] focus:outline-none"
               />
             </div>
           </div>
@@ -419,7 +522,7 @@ export function ControlsHUD() {
                         setIndexOpen(false);
                       }
                     }}
-                    className={`flex w-full items-center gap-2.5 border px-3 py-2 text-left transition-all ${
+                    className={`flex min-h-[46px] w-full items-center gap-2.5 border px-3 py-2 text-left transition-all ${
                       active
                         ? 'border-white bg-white/10 text-white'
                         : 'border-transparent text-slate-300 hover:border-white/15 hover:bg-white/5'
@@ -429,7 +532,7 @@ export function ControlsHUD() {
                       {String(idx + 1).padStart(2, '0')}
                     </span>
                     <span
-                      className="h-2 w-2 shrink-0"
+                      className="h-2.5 w-2.5 shrink-0"
                       style={{ backgroundColor: org.color }}
                     />
                     <div className="min-w-0 flex-1">
@@ -448,51 +551,42 @@ export function ControlsHUD() {
         </aside>
       )}
 
-      {/* Bottom Interactive Cell Division Player */}
+      {/* Bottom Interactive Cell Division Player (Mobile-First >= 44px touch controls) */}
       {viewMode === 'division' && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-3 z-20 flex justify-center px-3">
-          <div className="reticle-box pointer-events-auto w-full max-w-3xl border border-white/20 bg-[#020306]/92 p-3.5 shadow-2xl backdrop-blur-xl sm:p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="min-w-0">
+        <div className="pointer-events-none absolute inset-x-0 bottom-2 z-20 flex justify-center px-2.5 pb-[env(safe-area-inset-bottom)] sm:bottom-3 sm:px-3">
+          <div className="reticle-box pointer-events-auto w-full max-w-3xl border border-white/20 bg-[#020306]/94 p-3 shadow-2xl backdrop-blur-xl sm:p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-[#99ccff]">
-                  <FourPointStar className="h-2.5 w-2.5 text-white" />
+                  <FourPointStar className="h-2.5 w-2.5 shrink-0 text-white" />
                   <span>
                     FASE {String(divisionPhaseIndex).padStart(2, '0')} /{' '}
                     {String(divisionSteps.length - 1).padStart(2, '0')}
                   </span>
-                  <span className="text-slate-600">//</span>
-                  <span className="text-slate-300">
-                    {divisionType === 'mitosis'
-                      ? CELL_DIVISION.mitosis.badge
-                      : CELL_DIVISION.meiosis.badge}
-                  </span>
                 </div>
-                <h2 className="mt-0.5 font-display text-base font-bold uppercase text-white sm:text-lg">
-                  {currentDivisionStep.title}{' '}
-                  <span className="font-sans text-xs font-normal normal-case text-slate-400">
-                    — {currentDivisionStep.summary}
-                  </span>
+                <h2 className="mt-0.5 truncate font-display text-sm font-bold uppercase text-white sm:text-lg">
+                  {currentDivisionStep.title}
                 </h2>
               </div>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1">
                 <button
                   type="button"
                   onClick={() => {
                     setDivisionPlaying(false);
                     prevDivisionPhase();
                   }}
-                  className="flex items-center gap-1 border border-white/20 bg-white/5 px-2.5 py-1.5 font-mono text-[11px] uppercase text-slate-200 transition-colors hover:border-white hover:text-white"
+                  className="flex min-h-[42px] min-w-[42px] items-center justify-center gap-1 border border-white/20 bg-white/5 px-2.5 font-mono text-[11px] uppercase text-slate-200 transition-colors hover:border-white hover:text-white active:bg-white/15"
                   title="Reverter para fase anterior"
                 >
-                  <ChevronLeft className="h-3.5 w-3.5" />
+                  <ChevronLeft className="h-4 w-4" />
                   <span className="hidden sm:inline">Reverter</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={toggleDivisionPlaying}
-                  className={`flex items-center gap-1.5 border px-3 py-1.5 font-mono text-[11px] font-semibold uppercase transition-colors ${
+                  className={`flex min-h-[42px] items-center justify-center gap-1.5 border px-3 font-mono text-[11px] font-semibold uppercase transition-colors ${
                     isDivisionPlaying
                       ? 'border-white bg-white text-black'
                       : 'border-[#6699ff] bg-[#3b82f6]/20 text-[#99ccff] hover:bg-[#3b82f6]/35'
@@ -500,12 +594,12 @@ export function ControlsHUD() {
                 >
                   {isDivisionPlaying ? (
                     <>
-                      <Pause className="h-3.5 w-3.5" />
+                      <Pause className="h-4 w-4" />
                       <span>Pausar</span>
                     </>
                   ) : (
                     <>
-                      <Play className="h-3.5 w-3.5" />
+                      <Play className="h-4 w-4" />
                       <span>Animar</span>
                     </>
                   )}
@@ -517,29 +611,29 @@ export function ControlsHUD() {
                     setDivisionPlaying(false);
                     nextDivisionPhase();
                   }}
-                  className="flex items-center gap-1 border border-white/20 bg-white/5 px-2.5 py-1.5 font-mono text-[11px] uppercase text-slate-200 transition-colors hover:border-white hover:text-white"
+                  className="flex min-h-[42px] min-w-[42px] items-center justify-center gap-1 border border-white/20 bg-white/5 px-2.5 font-mono text-[11px] uppercase text-slate-200 transition-colors hover:border-white hover:text-white active:bg-white/15"
                   title="Avançar para próxima fase"
                 >
                   <span className="hidden sm:inline">Avançar</span>
-                  <ChevronRight className="h-3.5 w-3.5" />
+                  <ChevronRight className="h-4 w-4" />
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setDivisionNotesOpen((v) => !v)}
-                  className="border border-white/15 p-1.5 text-slate-400 hover:text-white"
+                  className="flex min-h-[42px] min-w-[42px] items-center justify-center border border-white/15 text-slate-400 hover:text-white"
                   aria-label="Alternar notas da fase"
                 >
                   {divisionNotesOpen ? (
-                    <ChevronDown className="h-3.5 w-3.5" />
+                    <ChevronDown className="h-4 w-4" />
                   ) : (
-                    <ChevronUp className="h-3.5 w-3.5" />
+                    <ChevronUp className="h-4 w-4" />
                   )}
                 </button>
               </div>
             </div>
 
-            <div className="mt-3 flex gap-1 overflow-x-auto pb-1">
+            <div className="mt-2.5 flex snap-x gap-1 overflow-x-auto pb-1">
               {divisionSteps.map((step, idx) => {
                 const active = idx === divisionPhaseIndex;
                 return (
@@ -550,7 +644,7 @@ export function ControlsHUD() {
                       setDivisionPlaying(false);
                       setDivisionPhaseIndex(idx);
                     }}
-                    className={`shrink-0 border px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider transition-all ${
+                    className={`min-h-[34px] shrink-0 snap-start border px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider transition-all ${
                       active
                         ? 'border-white bg-white font-bold text-black'
                         : idx < divisionPhaseIndex
@@ -565,7 +659,7 @@ export function ControlsHUD() {
             </div>
 
             {divisionNotesOpen && (
-              <p className="mt-2.5 border-t border-white/10 pt-2.5 text-xs leading-relaxed text-slate-300">
+              <p className="mt-2 border-t border-white/10 pt-2 text-xs leading-relaxed text-slate-300">
                 {currentDivisionStep.description}
               </p>
             )}
@@ -573,9 +667,9 @@ export function ControlsHUD() {
         </div>
       )}
 
-      {/* Subtle Bottom Hint in Specimen Mode */}
+      {/* Desktop Bottom Gesture Hint */}
       {viewMode === 'specimen' && !selectedOrganelle && !activeDossier && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-4 z-10 flex justify-center px-4">
+        <div className="pointer-events-none absolute inset-x-0 bottom-4 z-10 hidden justify-center px-4 md:flex">
           <div className="flex items-center gap-2 border border-white/15 bg-[#020306]/85 px-4 py-1.5 font-mono text-[10px] uppercase tracking-widest text-slate-300 backdrop-blur-md">
             <FourPointStar className="h-2.5 w-2.5 text-[#99ccff]" />
             <span>ARRASTE PARA GIRAR • ZOOM • CLIQUE NA ORGANELA</span>
