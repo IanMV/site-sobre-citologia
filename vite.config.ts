@@ -12,11 +12,17 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        manualChunks: {
-          'react-vendor': ['react', 'react-dom'],
-          'three-core': ['three'],
-          'r3f-drei': ['@react-three/fiber', '@react-three/drei'],
-          'motion-ui': ['framer-motion', 'lucide-react', 'zustand'],
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return;
+          if (id.includes('/three/')) return 'three-core';
+          if (id.includes('@react-three/')) return 'r3f-drei';
+          if (
+            id.includes('framer-motion') ||
+            id.includes('lucide-react') ||
+            id.includes('zustand')
+          ) {
+            return 'motion-ui';
+          }
         },
       },
     },

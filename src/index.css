@@ -24,6 +24,13 @@
   button {
     touch-action: manipulation;
   }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible {
+    outline: 1.5px solid #99ccff;
+    outline-offset: 2px;
+  }
 }
 
 @layer components {
