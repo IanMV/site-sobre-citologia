@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import {
   drawFourPointStar,
+  getFibrousTextureCanvas,
   getOrganicNoiseCanvas,
 } from '@/components/intro/scenes/canvasTextures';
 
@@ -13,11 +14,11 @@ export interface HammerheadSharkSceneProps {
  */
 const SHARK_CONFIG = {
   spineSegments: 24,
-  swimFrequency: 4.0,
+  swimFrequency: 4.1,
   waveSpatialFreq: 0.32,
   headSway: 5.5,
-  tailWhip: 42,
-  baseLengthRatio: 0.64,
+  tailWhip: 44,
+  baseLengthRatio: 0.65,
   bgColor: '#020306',
 };
 
@@ -44,11 +45,12 @@ export function HammerheadSharkScene({ swimming }: HammerheadSharkSceneProps) {
     if (!ctx) return;
 
     const noisePattern = ctx.createPattern(getOrganicNoiseCanvas(), 'repeat');
+    const fiberPattern = ctx.createPattern(getFibrousTextureCanvas(), 'repeat');
 
     const stars = Array.from({ length: 34 }, (_, i) => ({
       x: ((i * 73.13 + 11) % 100) / 100,
       y: ((i * 41.77 + 7) % 100) / 100,
-      size: 2.2 + (i % 4) * 1.4,
+      size: 2.0 + (i % 4) * 1.35,
       speed: 0.06 + (i % 5) * 0.028,
       alpha: 0.12 + (i % 4) * 0.11,
       blue: i % 2 === 0,
@@ -82,11 +84,10 @@ export function HammerheadSharkScene({ swimming }: HammerheadSharkSceneProps) {
 
       swimTime += dt * speedFactor;
 
-      // 1. Deep Abyssal Pitch-Black Background (3.jpg chiaroscuro)
+      // 1. Deep Abyssal Pitch-Black Background
       ctx.fillStyle = SHARK_CONFIG.bgColor;
       ctx.fillRect(0, 0, width, height);
 
-      // Cold faint overhead volumetric cone
       const cone = ctx.createRadialGradient(
         width * 0.5,
         height * 0.36,
@@ -95,13 +96,13 @@ export function HammerheadSharkScene({ swimming }: HammerheadSharkSceneProps) {
         height * 0.45,
         Math.max(width, height) * 0.48,
       );
-      cone.addColorStop(0, 'rgba(153, 204, 255, 0.11)');
+      cone.addColorStop(0, 'rgba(153, 204, 255, 0.12)');
       cone.addColorStop(0.38, 'rgba(30, 58, 138, 0.09)');
       cone.addColorStop(1, 'rgba(2, 3, 6, 0)');
       ctx.fillStyle = cone;
       ctx.fillRect(0, 0, width, height);
 
-      // 2. Drifting 4-point star abyssal particles (4.jpg)
+      // 2. Drifting 4-point star abyssal particles
       for (const s of stars) {
         s.y = (s.y + dt * s.speed * speedFactor) % 1;
         drawFourPointStar(
@@ -139,7 +140,7 @@ export function HammerheadSharkScene({ swimming }: HammerheadSharkSceneProps) {
         spine[i].angle = Math.atan2(next.y - prev.y, next.x - prev.x);
       }
 
-      // 4. Chiaroscuro Paired Fins (shaded gradients fading into dark water, zero cartoon outline)
+      // 4. Chiaroscuro Paired Fins with wet rim sheen
       const drawFinPair = (
         idx: number,
         span: number,
@@ -161,6 +162,7 @@ export function HammerheadSharkScene({ swimming }: HammerheadSharkSceneProps) {
           const backX = node.x + tx * rootWidth + nx * side * (node.hw * 0.6);
           const backY = node.y + ty * rootWidth + ny * side * (node.hw * 0.6);
 
+          ctx.save();
           ctx.beginPath();
           ctx.moveTo(rootX, rootY);
           ctx.quadraticCurveTo(
@@ -178,20 +180,27 @@ export function HammerheadSharkScene({ swimming }: HammerheadSharkSceneProps) {
           ctx.closePath();
 
           const fGrad = ctx.createLinearGradient(rootX, rootY, tipX, tipY);
-          const c1 = Math.round(78 * brightness);
-          const c2 = Math.round(28 * brightness);
-          fGrad.addColorStop(0, `rgb(${c1}, ${c1 + 8}, ${c1 + 20})`);
-          fGrad.addColorStop(0.65, `rgb(${c2}, ${c2 + 5}, ${c2 + 14})`);
+          const c1 = Math.round(88 * brightness);
+          const c2 = Math.round(30 * brightness);
+          fGrad.addColorStop(0, `rgb(${c1}, ${c1 + 9}, ${c1 + 22})`);
+          fGrad.addColorStop(0.62, `rgb(${c2}, ${c2 + 6}, ${c2 + 16})`);
           fGrad.addColorStop(1, '#04070f');
           ctx.fillStyle = fGrad;
           ctx.fill();
+
+          if (noisePattern) {
+            ctx.clip();
+            ctx.fillStyle = noisePattern;
+            ctx.fillRect(0, 0, width, height);
+          }
+          ctx.restore();
         }
       };
 
       drawFinPair(6, sharkLen * 0.23, sharkLen * 0.125, sharkLen * 0.115, 1.0);
-      drawFinPair(14, sharkLen * 0.085, sharkLen * 0.065, sharkLen * 0.065, 0.7);
+      drawFinPair(14, sharkLen * 0.085, sharkLen * 0.065, sharkLen * 0.065, 0.72);
 
-      // Asymmetric Caudal Fin (soft shadow-to-silver rim)
+      // Asymmetric Caudal Fin
       const tailBase = spine[18];
       const tailMid = spine[21];
       const tailTip = spine[segs];
@@ -216,11 +225,11 @@ export function HammerheadSharkScene({ swimming }: HammerheadSharkSceneProps) {
       const tailGrad = ctx.createLinearGradient(tailBase.x, tailBase.y, tailTip.x, tailTip.y);
       tailGrad.addColorStop(0, '#1e293b');
       tailGrad.addColorStop(0.55, '#475569');
-      tailGrad.addColorStop(1, '#94a3b8');
+      tailGrad.addColorStop(1, '#cbd5e1');
       ctx.fillStyle = tailGrad;
       ctx.fill();
 
-      // 5. Volumetric Torso (clipped to organic silhouette + cylindrical cross-lighting + skin grain)
+      // 5. Volumetric Torso with Dermal Micro-Grain + Rippling Water Caustic Bands
       const leftPts: { x: number; y: number }[] = [];
       const rightPts: { x: number; y: number }[] = [];
       for (const s of spine) {
@@ -237,7 +246,6 @@ export function HammerheadSharkScene({ swimming }: HammerheadSharkSceneProps) {
       for (let i = rightPts.length - 1; i >= 0; i--) ctx.lineTo(rightPts[i].x, rightPts[i].y);
       ctx.closePath();
 
-      // Cylindrical left-to-right chiaroscuro gradient (dark flanks, lit dorsal spine)
       const midNode = spine[8];
       const cylGrad = ctx.createLinearGradient(
         midNode.x - sharkLen * 0.11,
@@ -245,42 +253,62 @@ export function HammerheadSharkScene({ swimming }: HammerheadSharkSceneProps) {
         midNode.x + sharkLen * 0.11,
         midNode.y,
       );
-      cylGrad.addColorStop(0, '#070b14');
-      cylGrad.addColorStop(0.26, '#334155');
-      cylGrad.addColorStop(0.5, '#cbd5e1');
+      cylGrad.addColorStop(0, '#050912');
+      cylGrad.addColorStop(0.24, '#334155');
+      cylGrad.addColorStop(0.5, '#dce4ee');
       cylGrad.addColorStop(0.76, '#334155');
-      cylGrad.addColorStop(1, '#070b14');
+      cylGrad.addColorStop(1, '#050912');
       ctx.fillStyle = cylGrad;
       ctx.fill();
 
-      // Longitudinal falloff (brighter shoulders/head, darker rear tail)
       ctx.clip();
       const lenGrad = ctx.createLinearGradient(0, startY, 0, startY + sharkLen);
-      lenGrad.addColorStop(0, 'rgba(241, 245, 249, 0.28)');
-      lenGrad.addColorStop(0.35, 'rgba(148, 163, 184, 0.06)');
-      lenGrad.addColorStop(1, 'rgba(2, 3, 6, 0.72)');
+      lenGrad.addColorStop(0, 'rgba(241, 245, 249, 0.3)');
+      lenGrad.addColorStop(0.38, 'rgba(148, 163, 184, 0.05)');
+      lenGrad.addColorStop(1, 'rgba(2, 3, 6, 0.74)');
       ctx.fillStyle = lenGrad;
       ctx.fillRect(0, 0, width, height);
 
-      // Subtle organic dermal micro-grain texture
+      // Multi-layer organic skin grain + fine striations
       if (noisePattern) {
         ctx.fillStyle = noisePattern;
         ctx.fillRect(0, 0, width, height);
       }
+      if (fiberPattern) {
+        ctx.fillStyle = fiberPattern;
+        ctx.fillRect(0, 0, width, height);
+      }
 
-      // Soft overhead specular highlight running down the dorsal ridge
+      // Subtle rippling underwater caustic ribbons across wet dorsal skin
+      for (let c = 0; c < 4; c++) {
+        const cy = startY + ((swimTime * 36 + c * (sharkLen * 0.26)) % sharkLen);
+        const caustGrad = ctx.createRadialGradient(
+          centerX,
+          cy,
+          2,
+          centerX,
+          cy,
+          sharkLen * 0.14,
+        );
+        caustGrad.addColorStop(0, 'rgba(186, 230, 253, 0.18)');
+        caustGrad.addColorStop(1, 'rgba(186, 230, 253, 0)');
+        ctx.fillStyle = caustGrad;
+        ctx.fillRect(centerX - sharkLen * 0.2, cy - sharkLen * 0.14, sharkLen * 0.4, sharkLen * 0.28);
+      }
+
+      // Soft overhead specular dorsal highlight
       ctx.save();
-      ctx.filter = 'blur(8px)';
+      ctx.filter = 'blur(7px)';
       ctx.beginPath();
       ctx.moveTo(spine[0].x, spine[0].y);
       for (let i = 1; i < 16; i++) ctx.lineTo(spine[i].x, spine[i].y);
-      ctx.strokeStyle = 'rgba(248, 250, 252, 0.42)';
-      ctx.lineWidth = sharkLen * 0.036;
+      ctx.strokeStyle = 'rgba(248, 250, 252, 0.45)';
+      ctx.lineWidth = sharkLen * 0.032;
       ctx.lineCap = 'round';
       ctx.stroke();
       ctx.restore();
 
-      // Subtle lateral gill slits (vertebrae 4..5)
+      // Subtle lateral gill slits
       for (const gIdx of [3.6, 4.1, 4.6, 5.1]) {
         const base = spine[Math.floor(gIdx)];
         const frac = gIdx - Math.floor(gIdx);
@@ -288,8 +316,8 @@ export function HammerheadSharkScene({ swimming }: HammerheadSharkSceneProps) {
         const gx = base.x + (next.x - base.x) * frac;
         const gy = base.y + (next.y - base.y) * frac;
         const ghw = base.hw * 0.88;
-        ctx.strokeStyle = 'rgba(2, 3, 6, 0.65)';
-        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = 'rgba(2, 3, 6, 0.68)';
+        ctx.lineWidth = 1.25;
         ctx.beginPath();
         ctx.moveTo(gx - ghw, gy);
         ctx.lineTo(gx - ghw * 0.72, gy + 3);
@@ -299,7 +327,7 @@ export function HammerheadSharkScene({ swimming }: HammerheadSharkSceneProps) {
       }
       ctx.restore();
 
-      // 6. Sculpted Hammerhead Cephalofoil (chiaroscuro overhead lighting + micro-grain)
+      // 6. Sculpted Hammerhead Cephalofoil with subtle lateral eye sockets & micro-grain
       const head = spine[0];
       ctx.save();
       ctx.translate(head.x, head.y + sharkLen * 0.02);
@@ -324,6 +352,13 @@ export function HammerheadSharkScene({ swimming }: HammerheadSharkSceneProps) {
       ctx.fillStyle = headGrad;
       ctx.fill();
 
+      // Subtle eyes at outer cephalofoil tips
+      ctx.fillStyle = '#020617';
+      ctx.beginPath();
+      ctx.ellipse(-hw * 0.94, -hh * 0.1, 2.2, 3.4, 0, 0, Math.PI * 2);
+      ctx.ellipse(hw * 0.94, -hh * 0.1, 2.2, 3.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+
       if (noisePattern) {
         ctx.clip();
         ctx.fillStyle = noisePattern;
@@ -331,14 +366,14 @@ export function HammerheadSharkScene({ swimming }: HammerheadSharkSceneProps) {
       }
       ctx.restore();
 
-      // 7. Sculpted Dorsal Fin with soft cast shadow & crisp lit leading edge (3.jpg)
+      // 7. Sculpted Dorsal Fin with soft cast shadow
       const dStart = spine[6];
       const dMid = spine[8];
       const dEnd = spine[11];
       const dRoll = Math.sin(swimTime * SHARK_CONFIG.swimFrequency - 2.1) * sharkLen * 0.02;
 
       ctx.save();
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.88)';
       ctx.shadowBlur = 14;
       ctx.shadowOffsetX = 6;
       ctx.shadowOffsetY = 6;
@@ -360,8 +395,8 @@ export function HammerheadSharkScene({ swimming }: HammerheadSharkSceneProps) {
         dEnd.x + sharkLen * 0.06,
         dEnd.y,
       );
-      dGrad.addColorStop(0, '#94a3b8');
-      dGrad.addColorStop(0.35, '#1e293b');
+      dGrad.addColorStop(0, '#cbd5e1');
+      dGrad.addColorStop(0.32, '#1e293b');
       dGrad.addColorStop(1, '#020617');
       ctx.fillStyle = dGrad;
       ctx.fill();
