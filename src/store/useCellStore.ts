@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { ORGANELLES } from '@/data/organelles';
+import { getOrganellesByCell, ORGANELLES } from '@/data/organelles';
 import type { CellType, OrganelleId } from '@/types/cytology';
 
 export type ViewMode = 'specimen' | 'division';
@@ -18,6 +18,7 @@ interface CellStoreState {
   cellType: CellType;
   selectedOrganelle: OrganelleId | null;
   hoveredOrganelle: OrganelleId | null;
+  inspectedOrganelles: OrganelleId[];
   cutawayMode: boolean;
   resetSignal: number;
 
@@ -30,6 +31,8 @@ interface CellStoreState {
   setViewMode: (mode: ViewMode) => void;
   setCellType: (cellType: CellType) => void;
   selectOrganelle: (id: OrganelleId | null) => void;
+  selectNextOrganelle: () => void;
+  selectPrevOrganelle: () => void;
   setHoveredOrganelle: (id: OrganelleId | null) => void;
   toggleCutaway: () => void;
   triggerResetCamera: () => void;
@@ -49,6 +52,7 @@ export const useCellStore = create<CellStoreState>((set) => ({
   cellType: 'animal',
   selectedOrganelle: null,
   hoveredOrganelle: null,
+  inspectedOrganelles: [],
   cutawayMode: true,
   resetSignal: 0,
 
@@ -89,7 +93,45 @@ export const useCellStore = create<CellStoreState>((set) => ({
     set((state) => ({
       selectedOrganelle: id,
       activeDossier: id ? null : state.activeDossier,
+      inspectedOrganelles:
+        id && !state.inspectedOrganelles.includes(id)
+          ? [...state.inspectedOrganelles, id]
+          : state.inspectedOrganelles,
     })),
+
+  selectNextOrganelle: () =>
+    set((state) => {
+      const list = getOrganellesByCell(state.cellType);
+      if (list.length === 0) return state;
+      const curIdx = state.selectedOrganelle
+        ? list.findIndex((o) => o.id === state.selectedOrganelle)
+        : -1;
+      const next = list[(curIdx + 1) % list.length].id;
+      return {
+        selectedOrganelle: next,
+        activeDossier: null,
+        inspectedOrganelles: state.inspectedOrganelles.includes(next)
+          ? state.inspectedOrganelles
+          : [...state.inspectedOrganelles, next],
+      };
+    }),
+
+  selectPrevOrganelle: () =>
+    set((state) => {
+      const list = getOrganellesByCell(state.cellType);
+      if (list.length === 0) return state;
+      const curIdx = state.selectedOrganelle
+        ? list.findIndex((o) => o.id === state.selectedOrganelle)
+        : 0;
+      const prev = list[(curIdx - 1 + list.length) % list.length].id;
+      return {
+        selectedOrganelle: prev,
+        activeDossier: null,
+        inspectedOrganelles: state.inspectedOrganelles.includes(prev)
+          ? state.inspectedOrganelles
+          : [...state.inspectedOrganelles, prev],
+      };
+    }),
 
   setHoveredOrganelle: (id) =>
     set({
