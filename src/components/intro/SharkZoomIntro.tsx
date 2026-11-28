@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { SwimmingSharkCanvas } from '@/components/intro/SwimmingSharkCanvas';
+import { HammerheadSharkScene } from '@/components/intro/scenes/HammerheadSharkScene';
+import { SharkScalesScene } from '@/components/intro/scenes/SharkScalesScene';
+import { CellColonyScene } from '@/components/intro/scenes/CellColonyScene';
 import { useViewportProfile } from '@/hooks/useViewportProfile';
 
 interface SharkZoomIntroProps {
@@ -83,20 +85,14 @@ export function SharkZoomIntro({ onComplete }: SharkZoomIntroProps) {
       return () => window.clearTimeout(quick);
     }
 
-    ['/intro/shark.webp', '/intro/scales.webp', '/intro/colony.webp'].forEach((src) => {
-      const img = new Image();
-      img.decoding = 'async';
-      img.src = src;
-    });
-
     const timers: number[] = [
-      window.setTimeout(() => setStage('shark-lock'), 2100),
-      window.setTimeout(() => setStage('scales-view'), 3050),
-      window.setTimeout(() => setStage('scales-lock'), 4050),
-      window.setTimeout(() => setStage('colony-view'), 5000),
-      window.setTimeout(() => setStage('colony-lock'), 6000),
-      window.setTimeout(() => setStage('final-zoom'), 6900),
-      window.setTimeout(() => onComplete(), 7650),
+      window.setTimeout(() => setStage('shark-lock'), 2200),
+      window.setTimeout(() => setStage('scales-view'), 3150),
+      window.setTimeout(() => setStage('scales-lock'), 4150),
+      window.setTimeout(() => setStage('colony-view'), 5100),
+      window.setTimeout(() => setStage('colony-lock'), 6100),
+      window.setTimeout(() => setStage('final-zoom'), 7000),
+      window.setTimeout(() => onComplete(), 7750),
     ];
 
     const onKeyDown = (e: KeyboardEvent) => {
@@ -129,18 +125,18 @@ export function SharkZoomIntro({ onComplete }: SharkZoomIntroProps) {
       <div className="forensic-grain pointer-events-none absolute inset-0 z-20" />
       <div className="abyssal-vignette pointer-events-none absolute inset-0 z-20" />
 
-      {/* STAGE 1: Real-time WebGL S-Wave Swimming Shark -> Freezes mid-swim on Lock */}
+      {/* STAGE 1: Independent Articulated Hammerhead Shark Scene */}
       <AnimatePresence>
         {isSharkPhase && (
           <motion.div
-            key="shark-layer"
+            key="shark-scene"
             initial={{ opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: stage === 'shark-lock' ? 1.06 : 1 }}
-            exit={{ opacity: 0, scale: 3.6 }}
+            exit={{ opacity: 0, scale: 3.8 }}
             transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute inset-0 flex items-center justify-center bg-[#020306] will-change-transform"
+            className="absolute inset-0 flex items-center justify-center will-change-transform"
           >
-            <SwimmingSharkCanvas swimming={stage === 'shark-swim' && !reducedMotion} />
+            <HammerheadSharkScene swimming={stage === 'shark-swim' && !reducedMotion} />
 
             <div className="absolute inset-0 flex items-center justify-center">
               <AnimatePresence>
@@ -158,23 +154,18 @@ export function SharkZoomIntro({ onComplete }: SharkZoomIntroProps) {
         )}
       </AnimatePresence>
 
-      {/* STAGE 2: GPU-composited Zoom into SEM Shark Skin Placoid Scales */}
+      {/* STAGE 2: Independent Procedural Shark Scales Scene */}
       <AnimatePresence>
         {isScalesPhase && (
           <motion.div
-            key="scales-layer"
-            initial={{ opacity: 0, scale: 0.65 }}
-            animate={{ opacity: 1, scale: 1.05 }}
-            exit={{ opacity: 0, scale: 3.6 }}
+            key="scales-scene"
+            initial={{ opacity: 0, scale: 0.62 }}
+            animate={{ opacity: 1, scale: 1.04 }}
+            exit={{ opacity: 0, scale: 3.8 }}
             transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
             className="absolute inset-0 flex items-center justify-center will-change-transform"
           >
-            <img
-              src="/intro/scales.webp"
-              alt="Escamas placoides da pele do tubarão sob microscopia eletrônica"
-              decoding="async"
-              className="h-full w-full object-cover"
-            />
+            <SharkScalesScene active={stage === 'scales-view'} />
             <div className="absolute inset-0 flex items-center justify-center">
               <AnimatePresence>
                 {stage === 'scales-lock' && (
@@ -191,25 +182,20 @@ export function SharkZoomIntro({ onComplete }: SharkZoomIntroProps) {
         )}
       </AnimatePresence>
 
-      {/* STAGE 3 & 4: Overlapping Circular Cell Colony -> Final Zoom into 3D Animal Cell */}
+      {/* STAGE 3 & 4: Independent Organic Cell Colony Scene -> Final Zoom into 3D Cell */}
       <AnimatePresence>
         {isColonyPhase && (
           <motion.div
-            key="colony-layer"
-            initial={{ opacity: 0, scale: 0.65 }}
+            key="colony-scene"
+            initial={{ opacity: 0, scale: 0.62 }}
             animate={{
               opacity: stage === 'final-zoom' ? 0 : 1,
-              scale: stage === 'final-zoom' ? 4.2 : 1.04,
+              scale: stage === 'final-zoom' ? 4.4 : 1.03,
             }}
             transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
             className="absolute inset-0 flex items-center justify-center will-change-transform"
           >
-            <img
-              src="/intro/colony.webp"
-              alt="Colônia de células animais circulares translúcidas"
-              decoding="async"
-              className="h-full w-full object-cover"
-            />
+            <CellColonyScene active={stage === 'colony-view'} />
             <div className="absolute inset-0 flex items-center justify-center">
               <AnimatePresence>
                 {stage === 'colony-lock' && (
