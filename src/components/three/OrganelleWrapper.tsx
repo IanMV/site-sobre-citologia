@@ -103,49 +103,62 @@ export function OrganelleWrapper({
           mat instanceof THREE.MeshPhysicalMaterial ||
           mat instanceof THREE.MeshBasicMaterial
         ) {
+          // Persist true original values ONCE on the material instance so re-renders while dimmed never overwrite them
+          if (!mat.userData.__origMat) {
+            mat.userData.__origMat = {
+              origOpacity: mat.opacity,
+              origTransparent: mat.transparent,
+              origDepthWrite: mat.depthWrite,
+              origEmissive: 'emissiveIntensity' in mat ? mat.emissiveIntensity : 0,
+            };
+          }
+          const orig = mat.userData.__origMat as Omit<TrackedMaterial, 'mat'>;
           list.push({
             mat,
-            origOpacity: mat.opacity,
-            origTransparent: mat.transparent,
-            origDepthWrite: mat.depthWrite,
-            origEmissive: 'emissiveIntensity' in mat ? mat.emissiveIntensity : 0,
+            origOpacity: orig.origOpacity,
+            origTransparent: orig.origTransparent,
+            origDepthWrite: orig.origDepthWrite,
+            origEmissive: orig.origEmissive,
           });
         }
       }
     });
     trackedMaterialsRef.current = list;
+    materialsSettledRef.current = false;
 
     // Precompute local bounding box & 8 corners once
-    root.updateMatrixWorld(true);
-    const invParent = new THREE.Matrix4().copy(root.matrixWorld).invert();
-    const box = new THREE.Box3();
-    const meshBox = new THREE.Box3();
-    root.traverse((obj) => {
-      if (obj instanceof THREE.Mesh && obj.geometry) {
-        if (!obj.geometry.boundingBox) obj.geometry.computeBoundingBox();
-        if (obj.geometry.boundingBox) {
-          meshBox.copy(obj.geometry.boundingBox);
-          meshBox.applyMatrix4(obj.matrixWorld).applyMatrix4(invParent);
-          box.union(meshBox);
+    if (localCornersRef.current.length === 0) {
+      root.updateMatrixWorld(true);
+      const invParent = new THREE.Matrix4().copy(root.matrixWorld).invert();
+      const box = new THREE.Box3();
+      const meshBox = new THREE.Box3();
+      root.traverse((obj) => {
+        if (obj instanceof THREE.Mesh && obj.geometry) {
+          if (!obj.geometry.boundingBox) obj.geometry.computeBoundingBox();
+          if (obj.geometry.boundingBox) {
+            meshBox.copy(obj.geometry.boundingBox);
+            meshBox.applyMatrix4(obj.matrixWorld).applyMatrix4(invParent);
+            box.union(meshBox);
+          }
         }
-      }
-    });
-    localBoxRef.current.copy(box);
+      });
+      localBoxRef.current.copy(box);
 
-    if (!box.isEmpty()) {
-      const { min, max } = box;
-      localCornersRef.current = [
-        new THREE.Vector3(min.x, min.y, min.z),
-        new THREE.Vector3(min.x, min.y, max.z),
-        new THREE.Vector3(min.x, max.y, min.z),
-        new THREE.Vector3(min.x, max.y, max.z),
-        new THREE.Vector3(max.x, min.y, min.z),
-        new THREE.Vector3(max.x, min.y, max.z),
-        new THREE.Vector3(max.x, max.y, min.z),
-        new THREE.Vector3(max.x, max.y, max.z),
-      ];
-      if (htmlAnchorRef.current) {
-        box.getCenter(htmlAnchorRef.current.position);
+      if (!box.isEmpty()) {
+        const { min, max } = box;
+        localCornersRef.current = [
+          new THREE.Vector3(min.x, min.y, min.z),
+          new THREE.Vector3(min.x, min.y, max.z),
+          new THREE.Vector3(min.x, max.y, min.z),
+          new THREE.Vector3(min.x, max.y, max.z),
+          new THREE.Vector3(max.x, min.y, min.z),
+          new THREE.Vector3(max.x, min.y, max.z),
+          new THREE.Vector3(max.x, max.y, min.z),
+          new THREE.Vector3(max.x, max.y, max.z),
+        ];
+        if (htmlAnchorRef.current) {
+          box.getCenter(htmlAnchorRef.current.position);
+        }
       }
     }
   }, [children]);
