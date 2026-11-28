@@ -134,7 +134,7 @@ export function SwimmingSharkCanvas({ swimming }: SwimmingSharkCanvasProps) {
     let loaded = false;
 
     const img = new Image();
-    img.src = '/intro/shark.jpg';
+    img.src = '/intro/shark.webp';
     img.onload = () => {
       imgW = img.naturalWidth || 1024;
       imgH = img.naturalHeight || 1024;
@@ -144,7 +144,8 @@ export function SwimmingSharkCanvas({ swimming }: SwimmingSharkCanvasProps) {
     };
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const isSmall = window.innerWidth < 768;
+      const dpr = Math.min(window.devicePixelRatio || 1, isSmall ? 1.5 : 2);
       canvas.width = Math.floor(window.innerWidth * dpr);
       canvas.height = Math.floor(window.innerHeight * dpr);
       gl.viewport(0, 0, canvas.width, canvas.height);
