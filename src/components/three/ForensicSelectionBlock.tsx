@@ -1,3 +1,4 @@
+import { forwardRef } from 'react';
 import { motion } from 'framer-motion';
 
 interface ForensicSelectionBlockProps {
@@ -5,31 +6,33 @@ interface ForensicSelectionBlockProps {
   color: string;
 }
 
-export function ForensicSelectionBlock({
-  name,
-  color,
-}: ForensicSelectionBlockProps) {
+export const ForensicSelectionBlock = forwardRef<
+  HTMLDivElement,
+  ForensicSelectionBlockProps
+>(function ForensicSelectionBlock({ name, color }, ref) {
   return (
     <motion.div
-      initial={{ scale: 1.6, opacity: 0 }}
+      ref={ref}
+      initial={{ scale: 1.45, opacity: 0 }}
       animate={{ scale: 1, opacity: 1 }}
-      exit={{ scale: 1.3, opacity: 0 }}
+      exit={{ scale: 1.25, opacity: 0 }}
       transition={{ type: 'spring', stiffness: 260, damping: 22 }}
-      className="relative flex h-36 w-36 items-center justify-center select-none sm:h-48 sm:w-48"
+      style={{ width: 200, height: 200 }}
+      className="relative flex items-center justify-center select-none"
     >
-      {/* Main Crisp White Forensic Bounding Square */}
+      {/* Main Crisp White Forensic Framing Square */}
       <div
         className="relative h-full w-full border-[1.5px] border-white/95"
         style={{
-          boxShadow: `0 0 28px rgba(255, 255, 255, 0.16), inset 0 0 18px ${color}22`,
+          boxShadow: `0 0 32px rgba(255, 255, 255, 0.16), inset 0 0 22px ${color}18`,
         }}
       >
-        {/* Top-left overlapping corner square (signature 1.jpg block) */}
+        {/* Top-left overlapping corner square (1.jpg block) */}
         <motion.div
           initial={{ scale: 0, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ delay: 0.06, type: 'spring', stiffness: 320, damping: 20 }}
-          className="absolute -left-3.5 -top-3.5 h-7 w-7 border-[1.5px] border-white bg-[#05060a]/30 sm:h-8 sm:w-8"
+          className="absolute -left-4 -top-4 h-8 w-8 border-[1.5px] border-white bg-[#05060a]/30"
         />
 
         {/* Bottom-right overlapping corner square */}
@@ -37,7 +40,7 @@ export function ForensicSelectionBlock({
           initial={{ scale: 0, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ delay: 0.12, type: 'spring', stiffness: 320, damping: 20 }}
-          className="absolute -bottom-3 -right-3 h-6 w-6 border-[1.5px] border-white bg-[#05060a]/30 sm:h-7 sm:w-7"
+          className="absolute -bottom-3.5 -right-3.5 h-7 w-7 border-[1.5px] border-white bg-[#05060a]/30"
         />
 
         {/* Mid-right edge mini square */}
@@ -45,70 +48,42 @@ export function ForensicSelectionBlock({
           initial={{ scale: 0, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ delay: 0.16, type: 'spring', stiffness: 320, damping: 20 }}
-          className="absolute -right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 border border-white/95 bg-[#05060a]/40"
+          className="absolute -right-2 top-1/2 h-4 w-4 -translate-y-1/2 border border-white/95 bg-[#05060a]/40"
         />
 
-        {/* Mid-left lower edge mini square */}
+        {/* Bottom-left edge mini square */}
         <motion.div
           initial={{ scale: 0, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ delay: 0.2, type: 'spring', stiffness: 320, damping: 20 }}
-          className="absolute -left-1.5 bottom-5 h-3 w-3 border border-white/85 bg-[#05060a]/40"
+          className="absolute -left-2 bottom-6 h-3.5 w-3.5 border border-white/85 bg-[#05060a]/40"
         />
 
-        {/* Internal Eccentric Concentric Target Rings & Diagonal Vector Line (1.jpg SVG) */}
+        {/* Subtle diagonal vector & outgoing investigation line */}
         <svg
           viewBox="0 0 200 200"
+          preserveAspectRatio="none"
           className="pointer-events-none h-full w-full overflow-visible"
           fill="none"
         >
-          {/* Diagonal vector line crossing through the target */}
           <motion.line
             x1="0"
             y1="0"
             x2="200"
             y2="200"
-            stroke="rgba(255,255,255,0.55)"
+            stroke="rgba(255,255,255,0.28)"
             strokeWidth="1"
             initial={{ pathLength: 0, opacity: 0 }}
             animate={{ pathLength: 1, opacity: 1 }}
-            transition={{ duration: 0.38, delay: 0.08, ease: 'easeOut' }}
+            transition={{ duration: 0.35, delay: 0.08, ease: 'easeOut' }}
           />
-
-          {/* Outer concentric targeting circle */}
-          <motion.circle
-            cx="100"
-            cy="100"
-            r="38"
-            stroke="rgba(255,255,255,0.85)"
-            strokeWidth="1.25"
-            initial={{ scale: 1.4, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ duration: 0.35, delay: 0.1 }}
-            style={{ transformOrigin: '100px 100px' }}
-          />
-
-          {/* Slightly offset inner targeting circle (matches 1.jpg optical reticle) */}
-          <motion.circle
-            cx="108"
-            cy="92"
-            r="16"
-            stroke="rgba(255,255,255,0.9)"
-            strokeWidth="1.2"
-            initial={{ scale: 0.4, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ duration: 0.32, delay: 0.16 }}
-            style={{ transformOrigin: '108px 92px' }}
-          />
-
-          {/* Outgoing diagonal investigation leader line (top-right) */}
           <motion.polyline
-            points="200,0 236,-28 272,-28"
-            stroke="rgba(255,255,255,0.7)"
+            points="200,0 232,-24 268,-24"
+            stroke="rgba(255,255,255,0.65)"
             strokeWidth="1"
             initial={{ pathLength: 0, opacity: 0 }}
             animate={{ pathLength: 1, opacity: 1 }}
-            transition={{ duration: 0.35, delay: 0.22 }}
+            transition={{ duration: 0.35, delay: 0.18 }}
           />
         </svg>
 
@@ -117,7 +92,7 @@ export function ForensicSelectionBlock({
           initial={{ opacity: 0, y: 4 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.14 }}
-          className="absolute -top-5 left-6 flex items-center gap-1.5 whitespace-nowrap font-mono text-[10px] tracking-widest text-white/90"
+          className="absolute -top-5 left-7 flex items-center gap-1.5 whitespace-nowrap font-mono text-[10px] tracking-widest text-white/90"
         >
           <span
             className="h-1.5 w-1.5 animate-pulse"
@@ -126,16 +101,16 @@ export function ForensicSelectionBlock({
           <span>{color.toUpperCase()}</span>
         </motion.div>
 
-        {/* Bottom Centered Organelle Lock-On Label */}
+        {/* Bottom Centered Organelle Name */}
         <motion.div
           initial={{ opacity: 0, y: -4 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.18 }}
-          className="absolute -bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap bg-[#05060a]/85 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-[#c4f000] backdrop-blur-sm"
+          className="absolute -bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap bg-[#05060a]/85 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-[#c4f000] backdrop-blur-sm"
         >
           {name}
         </motion.div>
       </div>
     </motion.div>
   );
-}
+});

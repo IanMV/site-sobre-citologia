@@ -15,7 +15,6 @@ import {
   Play,
   RotateCcw,
   Search,
-  Tag,
   X,
 } from 'lucide-react';
 import { CELL_METADATA, getOrganellesByCell } from '@/data/organelles';
@@ -35,7 +34,6 @@ export function ControlsHUD() {
   const viewMode = useCellStore((s) => s.viewMode);
   const cellType = useCellStore((s) => s.cellType);
   const selectedOrganelle = useCellStore((s) => s.selectedOrganelle);
-  const showLabels = useCellStore((s) => s.showLabels);
   const cutawayMode = useCellStore((s) => s.cutawayMode);
   const divisionType = useCellStore((s) => s.divisionType);
   const divisionPhaseIndex = useCellStore((s) => s.divisionPhaseIndex);
@@ -45,7 +43,6 @@ export function ControlsHUD() {
   const setViewMode = useCellStore((s) => s.setViewMode);
   const setCellType = useCellStore((s) => s.setCellType);
   const selectOrganelle = useCellStore((s) => s.selectOrganelle);
-  const toggleLabels = useCellStore((s) => s.toggleLabels);
   const toggleCutaway = useCellStore((s) => s.toggleCutaway);
   const triggerResetCamera = useCellStore((s) => s.triggerResetCamera);
   const setDivisionType = useCellStore((s) => s.setDivisionType);
@@ -238,20 +235,6 @@ export function ControlsHUD() {
             <span className="hidden sm:inline">Evidências ({getOrganellesByCell(cellType).length})</span>
           </button>
         )}
-
-        <button
-          type="button"
-          onClick={toggleLabels}
-          title={showLabels ? 'Ocultar miras 3D' : 'Mostrar miras 3D'}
-          className={`flex items-center gap-2 border px-2.5 py-2 font-mono text-[11px] uppercase tracking-wider backdrop-blur-md transition-all ${
-            showLabels
-              ? 'border-[#6699ff] bg-[#6699ff]/15 text-[#99ccff]'
-              : 'border-white/15 bg-[#05060a]/80 text-slate-300 hover:border-white/30'
-          }`}
-        >
-          <Tag className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">Miras 3D</span>
-        </button>
 
         {viewMode === 'specimen' && (
           <button

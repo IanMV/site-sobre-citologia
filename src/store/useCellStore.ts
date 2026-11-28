@@ -18,7 +18,6 @@ interface CellStoreState {
   cellType: CellType;
   selectedOrganelle: OrganelleId | null;
   hoveredOrganelle: OrganelleId | null;
-  showLabels: boolean;
   cutawayMode: boolean;
   resetSignal: number;
 
@@ -32,7 +31,6 @@ interface CellStoreState {
   setCellType: (cellType: CellType) => void;
   selectOrganelle: (id: OrganelleId | null) => void;
   setHoveredOrganelle: (id: OrganelleId | null) => void;
-  toggleLabels: () => void;
   toggleCutaway: () => void;
   triggerResetCamera: () => void;
 
@@ -51,7 +49,6 @@ export const useCellStore = create<CellStoreState>((set) => ({
   cellType: 'animal',
   selectedOrganelle: null,
   hoveredOrganelle: null,
-  showLabels: true,
   cutawayMode: true,
   resetSignal: 0,
 
@@ -98,11 +95,6 @@ export const useCellStore = create<CellStoreState>((set) => ({
     set({
       hoveredOrganelle: id,
     }),
-
-  toggleLabels: () =>
-    set((state) => ({
-      showLabels: !state.showLabels,
-    })),
 
   toggleCutaway: () =>
     set((state) => ({

@@ -1,6 +1,5 @@
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { useCellStore } from '@/store/useCellStore';
 
@@ -299,7 +298,6 @@ function SpindleBeams({
 export function CellDivision3D() {
   const divisionType = useCellStore((s) => s.divisionType);
   const phase = useCellStore((s) => s.divisionPhaseIndex);
-  const showLabels = useCellStore((s) => s.showLabels);
 
   const isMeiosis = divisionType === 'meiosis';
   const isMeiosisII = isMeiosis && phase >= 5;
@@ -635,23 +633,6 @@ export function CellDivision3D() {
           decondensed={decondensed}
         />
       ))}
-
-      {/* Forensic Phase Telemetry Marker in 3D */}
-      {showLabels && (
-        <Html position={[0, -2.65, 0]} center style={{ pointerEvents: 'none' }}>
-          <div className="border border-[#c4f000]/40 bg-[#05060a]/85 px-3 py-1 font-mono text-[10px] uppercase tracking-widest text-[#c4f000] backdrop-blur-md">
-            {isMeiosis
-              ? phase === 8
-                ? 'RESULTADO // 4 CÉLULAS HAPLOIDES (n)'
-                : phase >= 5
-                  ? 'MEIOSE II // DIVISÃO EQUACIONAL'
-                  : 'MEIOSE I // DIVISÃO REDUCIONAL'
-              : phase === 4
-                ? 'RESULTADO // 2 CÉLULAS IDÊNTICAS (2n)'
-                : 'MITOSE // DIVISÃO EQUACIONAL'}
-          </div>
-        </Html>
-      )}
     </group>
   );
 }
