@@ -86,10 +86,10 @@ export const useCellStore = create<CellStoreState>((set) => ({
     }),
 
   selectOrganelle: (id) =>
-    set({
+    set((state) => ({
       selectedOrganelle: id,
-      activeDossier: id ? null : undefined,
-    }),
+      activeDossier: id ? null : state.activeDossier,
+    })),
 
   setHoveredOrganelle: (id) =>
     set({

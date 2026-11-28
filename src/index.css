@@ -20,59 +20,61 @@
   }
 }
 
-/* Cold blueprint technical grid (2.jpg + 4.jpg) */
-.forensic-grid {
-  background-image:
-    linear-gradient(to right, rgba(102, 153, 255, 0.055) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(102, 153, 255, 0.055) 1px, transparent 1px),
-    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-  background-size: 32px 32px, 32px 32px, 128px 128px, 128px 128px;
-}
+@layer components {
+  /* Cold blueprint technical grid (2.jpg + 4.jpg) */
+  .forensic-grid {
+    background-image:
+      linear-gradient(to right, rgba(102, 153, 255, 0.055) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(102, 153, 255, 0.055) 1px, transparent 1px),
+      linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    background-size: 32px 32px, 32px 32px, 128px 128px, 128px 128px;
+  }
 
-/* Fine dark analog grain (1.jpg + 3.jpg) */
-.forensic-grain {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 0);
-  background-size: 4px 4px;
-  opacity: 0.22;
-}
+  /* Fine dark analog grain (1.jpg + 3.jpg) */
+  .forensic-grain {
+    background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 0);
+    background-size: 4px 4px;
+    opacity: 0.22;
+  }
 
-/* Abyssal noir vignette (3.jpg chiaroscuro darkness) */
-.abyssal-vignette {
-  background: radial-gradient(
-    circle at 50% 50%,
-    transparent 45%,
-    rgba(2, 5, 16, 0.55) 78%,
-    rgba(0, 0, 0, 0.94) 100%
-  );
-}
+  /* Abyssal noir vignette (3.jpg chiaroscuro darkness) */
+  .abyssal-vignette {
+    background: radial-gradient(
+      circle at 50% 50%,
+      transparent 45%,
+      rgba(2, 5, 16, 0.55) 78%,
+      rgba(0, 0, 0, 0.94) 100%
+    );
+  }
 
-/* Forensic crisp white & ice-blue corner reticle brackets (1.jpg + 4.jpg) */
-.reticle-box {
-  position: relative;
-}
+  /* Forensic crisp white & ice-blue corner reticle brackets (1.jpg + 4.jpg) */
+  .reticle-box {
+    position: relative;
+  }
 
-.reticle-box::before,
-.reticle-box::after {
-  content: "";
-  position: absolute;
-  width: 10px;
-  height: 10px;
-  pointer-events: none;
-}
+  .reticle-box::before,
+  .reticle-box::after {
+    content: "";
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    pointer-events: none;
+  }
 
-.reticle-box::before {
-  top: -1px;
-  left: -1px;
-  border-top: 1.5px solid #ffffff;
-  border-left: 1.5px solid #ffffff;
-}
+  .reticle-box::before {
+    top: -1px;
+    left: -1px;
+    border-top: 1.5px solid #ffffff;
+    border-left: 1.5px solid #ffffff;
+  }
 
-.reticle-box::after {
-  bottom: -1px;
-  right: -1px;
-  border-bottom: 1.5px solid #6699ff;
-  border-right: 1.5px solid #6699ff;
+  .reticle-box::after {
+    bottom: -1px;
+    right: -1px;
+    border-bottom: 1.5px solid #6699ff;
+    border-right: 1.5px solid #6699ff;
+  }
 }
 
 /* Custom thin technical scrollbars */
