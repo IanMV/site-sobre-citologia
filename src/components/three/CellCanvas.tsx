@@ -20,36 +20,51 @@ function CameraRig() {
 
   const desiredPos = useRef(new THREE.Vector3(0, 3.6, 8.2));
   const desiredTarget = useRef(new THREE.Vector3(0, 0, 0));
+  const desiredFov = useRef(42);
   const isTransitioning = useRef(false);
 
   useEffect(() => {
     if (viewMode === 'division') {
       desiredPos.current.set(0, 1.3, 9.4);
       desiredTarget.current.set(0, -0.2, 0);
+      desiredFov.current = 42;
       isTransitioning.current = true;
       return;
     }
 
-    const focus =
-      selectedOrganelle && ORGANELLES[selectedOrganelle].cameraTargets[cellType]
-        ? ORGANELLES[selectedOrganelle].cameraTargets[cellType]!
-        : CELL_METADATA[cellType].defaultCamera;
+    const hasFocus = Boolean(
+      selectedOrganelle && ORGANELLES[selectedOrganelle].cameraTargets[cellType],
+    );
+    const focus = hasFocus
+      ? ORGANELLES[selectedOrganelle!].cameraTargets[cellType]!
+      : CELL_METADATA[cellType].defaultCamera;
 
     desiredPos.current.set(...focus.position);
     desiredTarget.current.set(...focus.target);
+    desiredFov.current = hasFocus ? 35 : 42;
     isTransitioning.current = true;
   }, [viewMode, cellType, selectedOrganelle, resetSignal]);
 
   useFrame((_, delta) => {
     if (!isTransitioning.current || !controlsRef.current) return;
-    const speed = Math.min(1, delta * 4.5);
+    const speed = Math.min(1, delta * 5.2);
     camera.position.lerp(desiredPos.current, speed);
     controlsRef.current.target.lerp(desiredTarget.current, speed);
     controlsRef.current.update();
 
+    if (camera instanceof THREE.PerspectiveCamera) {
+      const nextFov = THREE.MathUtils.lerp(camera.fov, desiredFov.current, speed);
+      if (Math.abs(nextFov - camera.fov) > 0.02) {
+        camera.fov = nextFov;
+        camera.updateProjectionMatrix();
+      }
+    }
+
     if (
       camera.position.distanceTo(desiredPos.current) < 0.04 &&
-      controlsRef.current.target.distanceTo(desiredTarget.current) < 0.04
+      controlsRef.current.target.distanceTo(desiredTarget.current) < 0.04 &&
+      (!(camera instanceof THREE.PerspectiveCamera) ||
+        Math.abs(camera.fov - desiredFov.current) < 0.1)
     ) {
       isTransitioning.current = false;
     }

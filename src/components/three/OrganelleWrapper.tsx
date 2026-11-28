@@ -1,9 +1,11 @@
 import { useRef, type ReactNode } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
+import { AnimatePresence } from 'framer-motion';
 import * as THREE from 'three';
 import { ORGANELLES } from '@/data/organelles';
 import { useCellStore } from '@/store/useCellStore';
+import { ForensicSelectionBlock } from '@/components/three/ForensicSelectionBlock';
 import type { OrganelleId } from '@/types/cytology';
 
 interface OrganelleWrapperProps {
@@ -44,7 +46,7 @@ export function OrganelleWrapper({
 
   useFrame((_, delta) => {
     if (!groupRef.current || disableHoverScale) return;
-    const multiplier = isSelected ? 1.1 : isHovered ? 1.05 : 1;
+    const multiplier = isSelected ? 1.12 : isHovered ? 1.05 : 1;
     const lerpSpeed = Math.min(1, delta * 8);
     groupRef.current.scale.x = THREE.MathUtils.lerp(
       groupRef.current.scale.x,
@@ -83,7 +85,8 @@ export function OrganelleWrapper({
     document.body.style.cursor = 'auto';
   };
 
-  const shouldShowLabel = showLabelAnchor && (showLabels || isSelected || isHovered);
+  const shouldShowPassiveLabel =
+    showLabelAnchor && !isSelected && (showLabels || isHovered);
 
   return (
     <group
@@ -97,7 +100,28 @@ export function OrganelleWrapper({
     >
       {children}
 
-      {shouldShowLabel && (
+      {/* Forensic Selection Block centered directly on the organelle [0, 0, 0] */}
+      {showLabelAnchor && (
+        <Html
+          position={[0, 0, 0]}
+          center
+          zIndexRange={[25, 0]}
+          style={{ pointerEvents: 'none' }}
+        >
+          <AnimatePresence>
+            {isSelected && (
+              <ForensicSelectionBlock
+                key={data.id}
+                name={data.shortName ?? data.name}
+                color={data.color}
+              />
+            )}
+          </AnimatePresence>
+        </Html>
+      )}
+
+      {/* Passive / Hover label when not selected */}
+      {shouldShowPassiveLabel && (
         <Html
           position={labelOffset}
           center
@@ -108,14 +132,11 @@ export function OrganelleWrapper({
           <div className="flex flex-col items-center">
             <div
               className={`relative flex items-center gap-1.5 whitespace-nowrap border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider shadow-lg backdrop-blur-md transition-all ${
-                isSelected
-                  ? 'border-[#c4f000] bg-[#05060a]/95 text-[#c4f000] scale-105'
-                  : isHovered
-                    ? 'border-[#6699ff] bg-[#05060a]/90 text-white'
-                    : 'border-white/25 bg-[#05060a]/80 text-slate-200'
+                isHovered
+                  ? 'border-white bg-[#05060a]/95 text-white scale-105'
+                  : 'border-white/25 bg-[#05060a]/80 text-slate-200'
               }`}
             >
-              {/* Corner forensic tick */}
               <span
                 className="h-1.5 w-1.5 shrink-0"
                 style={{ backgroundColor: data.color }}
@@ -123,12 +144,7 @@ export function OrganelleWrapper({
               <span>{data.shortName ?? data.name}</span>
               <span className="text-[8px] text-slate-500">{data.color.toUpperCase()}</span>
             </div>
-            {/* Thin blueprint leader line */}
-            <div
-              className={`h-3 w-px ${
-                isSelected ? 'bg-[#c4f000]' : 'bg-white/35'
-              }`}
-            />
+            <div className="h-3 w-px bg-white/35" />
           </div>
         </Html>
       )}
