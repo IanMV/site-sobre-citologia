@@ -41,8 +41,8 @@ export function OrganelleWrapper({
   const setHoveredOrganelle = useCellStore((s) => s.setHoveredOrganelle);
 
   const isPrimarySelected = selectedOrganelle === id && showLabelAnchor;
-  const isHiddenByIsolation = selectedOrganelle !== null && !isPrimarySelected;
-  const isHovered = hoveredOrganelle === id && !isHiddenByIsolation;
+  const isDimmedByFocus = selectedOrganelle !== null && !isPrimarySelected;
+  const isHovered = hoveredOrganelle === id;
   const data = ORGANELLES[id];
 
   const baseScale: [number, number, number] = Array.isArray(scale)
@@ -203,30 +203,7 @@ export function OrganelleWrapper({
       );
     }
 
-    if (isHiddenByIsolation) {
-      // Smoothly shrink & hide all non-selected organelles to prevent visual clutter
-      groupRef.current.scale.x = THREE.MathUtils.lerp(
-        groupRef.current.scale.x,
-        0.0001,
-        lerpSpeed,
-      );
-      groupRef.current.scale.y = THREE.MathUtils.lerp(
-        groupRef.current.scale.y,
-        0.0001,
-        lerpSpeed,
-      );
-      groupRef.current.scale.z = THREE.MathUtils.lerp(
-        groupRef.current.scale.z,
-        0.0001,
-        lerpSpeed,
-      );
-      if (groupRef.current.scale.x < 0.015) {
-        groupRef.current.visible = false;
-      }
-      return;
-    }
-
-    // Restore visibility & target scale
+    // Keep all organelles visible; apply translucent X-ray dimming to non-focused ones
     groupRef.current.visible = true;
     const multiplier = disableHoverScale
       ? 1
@@ -251,6 +228,84 @@ export function OrganelleWrapper({
       baseScale[2] * multiplier,
       lerpSpeed,
     );
+
+    // Smoothly ghost non-selected organelles so the focused one pops cleanly while preserving anatomical context
+    if (contentRef.current) {
+      const matLerp = Math.min(1, dt * 8);
+      contentRef.current.traverse((obj) => {
+        if (!(obj instanceof THREE.Mesh)) return;
+        const materials = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const mat of materials) {
+          if (
+            !(
+              mat instanceof THREE.MeshStandardMaterial ||
+              mat instanceof THREE.MeshPhysicalMaterial ||
+              mat instanceof THREE.MeshBasicMaterial
+            )
+          ) {
+            continue;
+          }
+
+          if (!mat.userData.__orig) {
+            mat.userData.__orig = {
+              opacity: mat.opacity,
+              transparent: mat.transparent,
+              depthWrite: mat.depthWrite,
+              emissiveIntensity:
+                'emissiveIntensity' in mat ? mat.emissiveIntensity : 0,
+            };
+          }
+
+          const orig = mat.userData.__orig as {
+            opacity: number;
+            transparent: boolean;
+            depthWrite: boolean;
+            emissiveIntensity: number;
+          };
+
+          if (isDimmedByFocus) {
+            const dimOpacity = isStructuralShell
+              ? Math.min(orig.opacity, 0.11)
+              : isHovered
+                ? 0.45
+                : 0.18;
+            if (!mat.transparent) {
+              mat.transparent = true;
+              mat.needsUpdate = true;
+            }
+            mat.depthWrite = false;
+            mat.opacity = THREE.MathUtils.lerp(mat.opacity, dimOpacity, matLerp);
+            if ('emissiveIntensity' in mat) {
+              mat.emissiveIntensity = THREE.MathUtils.lerp(
+                mat.emissiveIntensity,
+                isHovered ? 0.25 : 0.03,
+                matLerp,
+              );
+            }
+          } else {
+            mat.opacity = THREE.MathUtils.lerp(mat.opacity, orig.opacity, matLerp);
+            if (Math.abs(mat.opacity - orig.opacity) < 0.015) {
+              mat.opacity = orig.opacity;
+              if (mat.transparent !== orig.transparent) {
+                mat.transparent = orig.transparent;
+                mat.needsUpdate = true;
+              }
+              mat.depthWrite = orig.depthWrite;
+            }
+            if ('emissiveIntensity' in mat) {
+              const targetEmissive = isPrimarySelected
+                ? Math.max(orig.emissiveIntensity, 0.45)
+                : orig.emissiveIntensity;
+              mat.emissiveIntensity = THREE.MathUtils.lerp(
+                mat.emissiveIntensity,
+                targetEmissive,
+                matLerp,
+              );
+            }
+          }
+        }
+      });
+    }
 
     // Project full 3D bounding box to 2D screen pixels so the square frames the ENTIRE organelle
     if (isPrimarySelected && contentRef.current && blockRef.current) {
@@ -301,21 +356,18 @@ export function OrganelleWrapper({
   });
 
   const handleClick = (e: ThreeEvent<MouseEvent>) => {
-    if (isHiddenByIsolation) return;
     e.stopPropagation();
     if (e.delta > 6) return;
     selectOrganelle(id);
   };
 
   const handlePointerOver = (e: ThreeEvent<PointerEvent>) => {
-    if (isHiddenByIsolation) return;
     e.stopPropagation();
     setHoveredOrganelle(id);
     document.body.style.cursor = 'pointer';
   };
 
   const handlePointerOut = (e: ThreeEvent<PointerEvent>) => {
-    if (isHiddenByIsolation) return;
     e.stopPropagation();
     if (useCellStore.getState().hoveredOrganelle === id) {
       setHoveredOrganelle(null);
