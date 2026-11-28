@@ -8,10 +8,12 @@ import { useCellStore } from '@/store/useCellStore';
 import { AnimalCell3D } from '@/components/three/cells/AnimalCell3D';
 import { PlantCell3D } from '@/components/three/cells/PlantCell3D';
 import { ProkaryoteCell3D } from '@/components/three/cells/ProkaryoteCell3D';
+import { CellDivision3D } from '@/components/three/cells/CellDivision3D';
 
 function CameraRig() {
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const { camera } = useThree();
+  const viewMode = useCellStore((s) => s.viewMode);
   const cellType = useCellStore((s) => s.cellType);
   const selectedOrganelle = useCellStore((s) => s.selectedOrganelle);
   const resetSignal = useCellStore((s) => s.resetSignal);
@@ -21,6 +23,13 @@ function CameraRig() {
   const isTransitioning = useRef(false);
 
   useEffect(() => {
+    if (viewMode === 'division') {
+      desiredPos.current.set(0, 1.3, 9.4);
+      desiredTarget.current.set(0, -0.2, 0);
+      isTransitioning.current = true;
+      return;
+    }
+
     const focus =
       selectedOrganelle && ORGANELLES[selectedOrganelle].cameraTargets[cellType]
         ? ORGANELLES[selectedOrganelle].cameraTargets[cellType]!
@@ -29,7 +38,7 @@ function CameraRig() {
     desiredPos.current.set(...focus.position);
     desiredTarget.current.set(...focus.target);
     isTransitioning.current = true;
-  }, [cellType, selectedOrganelle, resetSignal]);
+  }, [viewMode, cellType, selectedOrganelle, resetSignal]);
 
   useFrame((_, delta) => {
     if (!isTransitioning.current || !controlsRef.current) return;
@@ -52,8 +61,8 @@ function CameraRig() {
       makeDefault
       enableDamping
       dampingFactor={0.07}
-      minDistance={2.6}
-      maxDistance={15}
+      minDistance={2.8}
+      maxDistance={16}
       rotateSpeed={0.75}
       zoomSpeed={0.85}
       onStart={() => {
@@ -63,8 +72,32 @@ function CameraRig() {
   );
 }
 
-function ActiveCellScene() {
+function BlueprintStageRing() {
+  return (
+    <group position={[0, -3.1, 0]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[3.4, 3.44, 72]} />
+        <meshBasicMaterial color="#6699ff" transparent opacity={0.35} side={THREE.DoubleSide} />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[4.4, 4.43, 72]} />
+        <meshBasicMaterial color="#c4f000" transparent opacity={0.2} side={THREE.DoubleSide} />
+      </mesh>
+    </group>
+  );
+}
+
+function ActiveScene() {
+  const viewMode = useCellStore((s) => s.viewMode);
   const cellType = useCellStore((s) => s.cellType);
+
+  if (viewMode === 'division') {
+    return (
+      <Float speed={0.8} rotationIntensity={0.03} floatIntensity={0.08}>
+        <CellDivision3D />
+      </Float>
+    );
+  }
 
   return (
     <Float speed={1.1} rotationIntensity={0.07} floatIntensity={0.14}>
@@ -87,33 +120,46 @@ export function CellCanvas() {
         onPointerMissed={() => selectOrganelle(null)}
         gl={{ antialias: true, alpha: true }}
       >
-        <color attach="background" args={['#020617']} />
-        <fog attach="fog" args={['#020617', 12, 24]} />
+        <color attach="background" args={['#05060a']} />
+        <fog attach="fog" args={['#05060a', 13, 26]} />
 
-        {/* Microscopic Studio Lighting */}
-        <hemisphereLight args={['#bae6fd', '#0f172a', 0.85]} />
-        <ambientLight intensity={0.45} />
-        <directionalLight position={[6, 8, 6]} intensity={1.35} castShadow />
-        <directionalLight position={[-6, -4, -5]} intensity={0.45} color="#38bdf8" />
-        <pointLight position={[0, 4, 3]} intensity={0.6} color="#a78bfa" />
+        {/* Psychedelic Fluorescence Microscope Lighting */}
+        <hemisphereLight args={['#99ccff', '#09061a', 0.9]} />
+        <ambientLight intensity={0.42} />
+        <directionalLight position={[6, 8, 6]} intensity={1.35} color="#ffffff" castShadow />
+        <directionalLight position={[-7, -3, -5]} intensity={0.75} color="#6699ff" />
+        <pointLight position={[0, 4.5, 3]} intensity={0.85} color="#a855f7" />
+        <pointLight position={[-4, -2, 4]} intensity={0.45} color="#c4f000" />
 
         <Suspense fallback={null}>
-          <ActiveCellScene />
+          <ActiveScene />
+          <BlueprintStageRing />
+
+          {/* Dual chemical fluorescence particle clouds */}
           <Sparkles
-            count={45}
-            scale={11}
-            size={1.6}
-            speed={0.25}
-            opacity={0.25}
-            color="#7dd3fc"
+            count={40}
+            scale={12}
+            size={1.8}
+            speed={0.28}
+            opacity={0.32}
+            color="#6699ff"
           />
+          <Sparkles
+            count={22}
+            scale={10}
+            size={1.4}
+            speed={0.2}
+            opacity={0.24}
+            color="#c4f000"
+          />
+
           <ContactShadows
-            position={[0, -3.15, 0]}
-            opacity={0.35}
+            position={[0, -3.12, 0]}
+            opacity={0.42}
             scale={12}
             blur={2.4}
             far={5}
-            color="#0284c7"
+            color="#3b82f6"
           />
         </Suspense>
 

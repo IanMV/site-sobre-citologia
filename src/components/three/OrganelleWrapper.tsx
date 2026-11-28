@@ -44,7 +44,7 @@ export function OrganelleWrapper({
 
   useFrame((_, delta) => {
     if (!groupRef.current || disableHoverScale) return;
-    const multiplier = isSelected ? 1.09 : isHovered ? 1.05 : 1;
+    const multiplier = isSelected ? 1.1 : isHovered ? 1.05 : 1;
     const lerpSpeed = Math.min(1, delta * 8);
     groupRef.current.scale.x = THREE.MathUtils.lerp(
       groupRef.current.scale.x,
@@ -65,7 +65,6 @@ export function OrganelleWrapper({
 
   const handleClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
-    // Ignore drags (crucial for touch rotation on mobile)
     if (e.delta > 6) return;
     selectOrganelle(id);
   };
@@ -102,22 +101,34 @@ export function OrganelleWrapper({
         <Html
           position={labelOffset}
           center
-          distanceFactor={9}
+          distanceFactor={9.5}
           zIndexRange={[20, 0]}
           style={{ pointerEvents: 'none' }}
         >
-          <div
-            className={`flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-medium shadow-lg backdrop-blur-md transition-all ${
-              isSelected
-                ? 'border-white/50 bg-slate-900/95 text-white scale-105'
-                : 'border-white/20 bg-slate-950/80 text-slate-200'
-            }`}
-          >
-            <span
-              className="h-2 w-2 shrink-0 rounded-full"
-              style={{ backgroundColor: data.color }}
+          <div className="flex flex-col items-center">
+            <div
+              className={`relative flex items-center gap-1.5 whitespace-nowrap border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider shadow-lg backdrop-blur-md transition-all ${
+                isSelected
+                  ? 'border-[#c4f000] bg-[#05060a]/95 text-[#c4f000] scale-105'
+                  : isHovered
+                    ? 'border-[#6699ff] bg-[#05060a]/90 text-white'
+                    : 'border-white/25 bg-[#05060a]/80 text-slate-200'
+              }`}
+            >
+              {/* Corner forensic tick */}
+              <span
+                className="h-1.5 w-1.5 shrink-0"
+                style={{ backgroundColor: data.color }}
+              />
+              <span>{data.shortName ?? data.name}</span>
+              <span className="text-[8px] text-slate-500">{data.color.toUpperCase()}</span>
+            </div>
+            {/* Thin blueprint leader line */}
+            <div
+              className={`h-3 w-px ${
+                isSelected ? 'bg-[#c4f000]' : 'bg-white/35'
+              }`}
             />
-            <span>{data.shortName ?? data.name}</span>
           </div>
         </Html>
       )}
