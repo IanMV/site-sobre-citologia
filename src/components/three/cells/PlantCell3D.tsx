@@ -60,30 +60,43 @@ export function PlantCell3D() {
               ]}
             />
             <meshPhysicalMaterial
-              color="#15803d"
-              emissive="#166534"
-              emissiveIntensity={isHighlighted('parede-celular') ? 0.48 : 0.16}
-              roughness={0.45}
+              color="#059669"
+              emissive="#047857"
+              emissiveIntensity={isHighlighted('parede-celular') ? 0.52 : 0.18}
+              roughness={0.32}
+              clearcoat={0.4}
               transparent
-              opacity={cutawayMode ? 0.68 : 0.26}
+              opacity={cutawayMode ? 0.62 : 0.24}
               side={THREE.DoubleSide}
               depthWrite={false}
             />
           </mesh>
-          {/* Base plate of the cell wall */}
+          {/* Hexagonal double-wall cutaway top rim (2.jpg isometric section feel) */}
           {cutawayMode && (
-            <mesh position={[0, -1.52, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-              <circleGeometry args={[3.15, 6]} />
-              <meshPhysicalMaterial
-                color="#14532d"
-                emissive="#15803d"
-                emissiveIntensity={isHighlighted('parede-celular') ? 0.45 : 0.14}
-                roughness={0.5}
-                transparent
-                opacity={0.72}
-                side={THREE.DoubleSide}
-              />
-            </mesh>
+            <>
+              <mesh position={[0, 0.62, 0]} rotation={[Math.PI / 2, 0, Math.PI / 6]}>
+                <torusGeometry args={[3.04, 0.085, 10, 6]} />
+                <meshPhysicalMaterial
+                  color="#34d399"
+                  emissive="#059669"
+                  emissiveIntensity={isHighlighted('parede-celular') ? 0.7 : 0.3}
+                  roughness={0.26}
+                  clearcoat={0.5}
+                />
+              </mesh>
+              <mesh position={[0, -1.52, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+                <circleGeometry args={[3.15, 6]} />
+                <meshPhysicalMaterial
+                  color="#064e3b"
+                  emissive="#047857"
+                  emissiveIntensity={isHighlighted('parede-celular') ? 0.45 : 0.14}
+                  roughness={0.42}
+                  transparent
+                  opacity={0.72}
+                  side={THREE.DoubleSide}
+                />
+              </mesh>
+            </>
           )}
         </group>
       </OrganelleWrapper>

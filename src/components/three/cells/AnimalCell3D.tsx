@@ -47,36 +47,56 @@ export function AnimalCell3D() {
 
   return (
     <group>
-      {/* Plasma Membrane (cutaway bowl or full translucent sphere) */}
+      {/* Plasma Membrane (cutaway bowl with surgical glowing cross-section rim) */}
       <OrganelleWrapper
         id="membrana-plasmatica"
         disableHoverScale
         labelOffset={[0, -2.85, 0]}
       >
-        <mesh rotation={[0.35, 0, 0]} receiveShadow>
-          <sphereGeometry
-            args={[
-              2.85,
-              48,
-              36,
-              0,
-              Math.PI * 2,
-              cutawayMode ? Math.PI * 0.42 : 0,
-              cutawayMode ? Math.PI * 0.58 : Math.PI,
-            ]}
-          />
-          <meshPhysicalMaterial
-            color="#3b82f6"
-            emissive="#1d4ed8"
-            emissiveIntensity={isHighlighted('membrana-plasmatica') ? 0.55 : 0.22}
-            roughness={0.2}
-            metalness={0.08}
-            transparent
-            opacity={cutawayMode ? 0.48 : 0.22}
-            side={THREE.DoubleSide}
-            depthWrite={false}
-          />
-        </mesh>
+        <group rotation={[0.35, 0, 0]}>
+          <mesh receiveShadow>
+            <sphereGeometry
+              args={[
+                2.85,
+                56,
+                42,
+                0,
+                Math.PI * 2,
+                cutawayMode ? Math.PI * 0.42 : 0,
+                cutawayMode ? Math.PI * 0.58 : Math.PI,
+              ]}
+            />
+            <meshPhysicalMaterial
+              color="#3b82f6"
+              emissive="#1d4ed8"
+              emissiveIntensity={isHighlighted('membrana-plasmatica') ? 0.55 : 0.22}
+              roughness={0.18}
+              clearcoat={0.45}
+              metalness={0.08}
+              transparent
+              opacity={cutawayMode ? 0.48 : 0.22}
+              side={THREE.DoubleSide}
+              depthWrite={false}
+            />
+          </mesh>
+
+          {/* Clean glowing phospholipid cross-section rim in cutaway mode */}
+          {cutawayMode && (
+            <mesh
+              position={[0, Math.cos(Math.PI * 0.42) * 2.85, 0]}
+              rotation={[Math.PI / 2, 0, 0]}
+            >
+              <torusGeometry args={[Math.sin(Math.PI * 0.42) * 2.85, 0.032, 12, 72]} />
+              <meshStandardMaterial
+                color="#99ccff"
+                emissive="#6699ff"
+                emissiveIntensity={isHighlighted('membrana-plasmatica') ? 0.9 : 0.45}
+                transparent
+                opacity={0.78}
+              />
+            </mesh>
+          )}
+        </group>
       </OrganelleWrapper>
 
       {/* Cytoplasm translucent gel base */}

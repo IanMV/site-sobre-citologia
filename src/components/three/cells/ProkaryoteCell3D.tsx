@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { OrganelleWrapper } from '@/components/three/OrganelleWrapper';
 import {
@@ -8,6 +8,48 @@ import {
   RibosomesMesh,
 } from '@/components/three/organelles/OrganelleShapes';
 import { useCellStore } from '@/store/useCellStore';
+
+function BacterialPili() {
+  const piliRef = useRef<THREE.InstancedMesh>(null);
+  const count = 42;
+
+  useLayoutEffect(() => {
+    if (!piliRef.current) return;
+    const dummy = new THREE.Object3D();
+    const up = new THREE.Vector3(0, 1, 0);
+    const dir = new THREE.Vector3();
+
+    for (let i = 0; i < count; i++) {
+      const t = (i + 0.5) / count;
+      const x = -1.55 + t * 3.1;
+      const angle = i * 2.39996; // golden angle around cylinder
+      const ny = Math.cos(angle);
+      const nz = Math.sin(angle);
+      const r = 1.48;
+
+      dummy.position.set(x, ny * r, nz * r);
+      dir.set(0, ny, nz).normalize();
+      dummy.quaternion.setFromUnitVectors(up, dir);
+      dummy.scale.set(1, 0.8 + (i % 4) * 0.15, 1);
+      dummy.updateMatrix();
+      piliRef.current.setMatrixAt(i, dummy.matrix);
+    }
+    piliRef.current.instanceMatrix.needsUpdate = true;
+  }, []);
+
+  return (
+    <instancedMesh ref={piliRef} args={[undefined, undefined, count]}>
+      <cylinderGeometry args={[0.012, 0.022, 0.32, 6]} />
+      <meshStandardMaterial
+        color="#fcd34d"
+        emissive="#d97706"
+        emissiveIntensity={0.28}
+        transparent
+        opacity={0.65}
+      />
+    </instancedMesh>
+  );
+}
 
 export function ProkaryoteCell3D() {
   const selected = useCellStore((s) => s.selectedOrganelle);
@@ -60,24 +102,27 @@ export function ProkaryoteCell3D() {
           <meshPhysicalMaterial
             color="#d97706"
             emissive="#b45309"
-            emissiveIntensity={isHighlighted('parede-celular') ? 0.5 : 0.16}
-            roughness={0.42}
+            emissiveIntensity={isHighlighted('parede-celular') ? 0.52 : 0.18}
+            roughness={0.32}
+            clearcoat={0.4}
             transparent
-            opacity={cutawayMode ? 0.62 : 0.28}
+            opacity={cutawayMode ? 0.6 : 0.26}
             side={THREE.DoubleSide}
             depthWrite={false}
           />
         </mesh>
+        <BacterialPili />
         {/* Rounded end caps */}
         <mesh position={[-1.7, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
           <sphereGeometry args={[1.35, 28, 20, 0, Math.PI * 2, 0, Math.PI / 2]} />
           <meshPhysicalMaterial
             color="#d97706"
             emissive="#b45309"
-            emissiveIntensity={isHighlighted('parede-celular') ? 0.5 : 0.16}
-            roughness={0.42}
+            emissiveIntensity={isHighlighted('parede-celular') ? 0.52 : 0.18}
+            roughness={0.32}
+            clearcoat={0.4}
             transparent
-            opacity={cutawayMode ? 0.62 : 0.28}
+            opacity={cutawayMode ? 0.6 : 0.26}
             side={THREE.DoubleSide}
             depthWrite={false}
           />
@@ -87,10 +132,11 @@ export function ProkaryoteCell3D() {
           <meshPhysicalMaterial
             color="#d97706"
             emissive="#b45309"
-            emissiveIntensity={isHighlighted('parede-celular') ? 0.5 : 0.16}
-            roughness={0.42}
+            emissiveIntensity={isHighlighted('parede-celular') ? 0.52 : 0.18}
+            roughness={0.32}
+            clearcoat={0.4}
             transparent
-            opacity={cutawayMode ? 0.62 : 0.28}
+            opacity={cutawayMode ? 0.6 : 0.26}
             side={THREE.DoubleSide}
             depthWrite={false}
           />
