@@ -1,4 +1,4 @@
-import { useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import { AnimatePresence } from 'framer-motion';
@@ -17,6 +17,17 @@ interface OrganelleWrapperProps {
   showLabelAnchor?: boolean;
   disableHoverScale?: boolean;
   children: ReactNode;
+}
+
+interface TrackedMaterial {
+  mat:
+    | THREE.MeshStandardMaterial
+    | THREE.MeshPhysicalMaterial
+    | THREE.MeshBasicMaterial;
+  origOpacity: number;
+  origTransparent: boolean;
+  origDepthWrite: boolean;
+  origEmissive: number;
 }
 
 export function OrganelleWrapper({
@@ -52,7 +63,6 @@ export function OrganelleWrapper({
   const isStructuralShell =
     id === 'membrana-plasmatica' || id === 'parede-celular' || id === 'citoplasma';
 
-  // Biologically coherent cytoplasmic mobility profile per organelle type
   const mobility = useMemo(() => {
     switch (id) {
       case 'nucleo':
@@ -68,12 +78,83 @@ export function OrganelleWrapper({
       case 'flagelo':
         return { radius: 0.04, speed: 0.3, rotAmp: 0.04, repickSec: 5.0 };
       default:
-        // Mobile organelles: mitochondria, lysosomes, peroxisomes, chloroplasts, centrioles, plasmids
         return { radius: 0.34, speed: 0.65, rotAmp: 0.32, repickSec: 3.4 };
     }
   }, [id]);
 
-  // Persistent organic wandering state (smooth viscous cytoplasmic drift)
+  // Cached materials & precomputed local bounding box (avoids per-frame .traverse & vertex scan!)
+  const trackedMaterialsRef = useRef<TrackedMaterial[]>([]);
+  const localBoxRef = useRef<THREE.Box3>(new THREE.Box3());
+  const localCornersRef = useRef<THREE.Vector3[]>([]);
+  const smoothSizeRef = useRef({ w: 180, h: 180 });
+  const materialsSettledRef = useRef(false);
+
+  useEffect(() => {
+    const root = contentRef.current;
+    if (!root) return;
+
+    const list: TrackedMaterial[] = [];
+    root.traverse((obj) => {
+      if (!(obj instanceof THREE.Mesh)) return;
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (const mat of mats) {
+        if (
+          mat instanceof THREE.MeshStandardMaterial ||
+          mat instanceof THREE.MeshPhysicalMaterial ||
+          mat instanceof THREE.MeshBasicMaterial
+        ) {
+          list.push({
+            mat,
+            origOpacity: mat.opacity,
+            origTransparent: mat.transparent,
+            origDepthWrite: mat.depthWrite,
+            origEmissive: 'emissiveIntensity' in mat ? mat.emissiveIntensity : 0,
+          });
+        }
+      }
+    });
+    trackedMaterialsRef.current = list;
+
+    // Precompute local bounding box & 8 corners once
+    root.updateMatrixWorld(true);
+    const invParent = new THREE.Matrix4().copy(root.matrixWorld).invert();
+    const box = new THREE.Box3();
+    const meshBox = new THREE.Box3();
+    root.traverse((obj) => {
+      if (obj instanceof THREE.Mesh && obj.geometry) {
+        if (!obj.geometry.boundingBox) obj.geometry.computeBoundingBox();
+        if (obj.geometry.boundingBox) {
+          meshBox.copy(obj.geometry.boundingBox);
+          meshBox.applyMatrix4(obj.matrixWorld).applyMatrix4(invParent);
+          box.union(meshBox);
+        }
+      }
+    });
+    localBoxRef.current.copy(box);
+
+    if (!box.isEmpty()) {
+      const { min, max } = box;
+      localCornersRef.current = [
+        new THREE.Vector3(min.x, min.y, min.z),
+        new THREE.Vector3(min.x, min.y, max.z),
+        new THREE.Vector3(min.x, max.y, min.z),
+        new THREE.Vector3(min.x, max.y, max.z),
+        new THREE.Vector3(max.x, min.y, min.z),
+        new THREE.Vector3(max.x, min.y, max.z),
+        new THREE.Vector3(max.x, max.y, min.z),
+        new THREE.Vector3(max.x, max.y, max.z),
+      ];
+      if (htmlAnchorRef.current) {
+        box.getCenter(htmlAnchorRef.current.position);
+      }
+    }
+  }, [children]);
+
+  // Wake material interpolation whenever focus/hover state changes
+  useEffect(() => {
+    materialsSettledRef.current = false;
+  }, [isDimmedByFocus, isPrimarySelected, isHovered]);
+
   const driftState = useRef({
     timer: 0,
     targetOffset: new THREE.Vector3(0, 0, 0),
@@ -82,21 +163,14 @@ export function OrganelleWrapper({
     initialized: false,
   });
 
-  // Reusable math objects for zero-GC screen-space bounding box projection
-  const tempBox = useMemo(() => new THREE.Box3(), []);
-  const tempCenter = useMemo(() => new THREE.Vector3(), []);
   const tempDesired = useMemo(() => new THREE.Vector3(), []);
-  const tempCorners = useMemo(
-    () => Array.from({ length: 8 }, () => new THREE.Vector3()),
-    [],
-  );
+  const tempCorner = useMemo(() => new THREE.Vector3(), []);
 
   useFrame((_, delta) => {
     if (!groupRef.current) return;
     const dt = Math.min(delta, 0.05);
     const lerpSpeed = Math.min(1, dt * 9);
 
-    // Cohesive random cytoplasmic floating: active when nothing is hovered or selected
     const isSubmersionActive =
       !isStructuralShell && selectedOrganelle === null && hoveredOrganelle === null;
 
@@ -108,7 +182,6 @@ export function OrganelleWrapper({
         drift.initialized = true;
         drift.timer = mobility.repickSec * (0.65 + Math.random() * 0.85);
 
-        // Pick a random 3D point inside a cohesive spherical drift zone
         const u = Math.random();
         const v = Math.random();
         const theta = u * Math.PI * 2;
@@ -128,14 +201,12 @@ export function OrganelleWrapper({
         );
       }
 
-      // Viscous fluid steering (spring-damped drift so motion is smooth, non-periodic and organic)
       tempDesired.set(
         position[0] + drift.targetOffset.x,
         position[1] + drift.targetOffset.y,
         position[2] + drift.targetOffset.z,
       );
 
-      // Keep mobile organelles gently bounded within the cell interior
       const distFromOrigin = tempDesired.length();
       if (distFromOrigin > 2.25 && id !== 'flagelo') {
         tempDesired.multiplyScalar(2.25 / distFromOrigin);
@@ -146,7 +217,6 @@ export function OrganelleWrapper({
       drift.velocity.y += (tempDesired.y - groupRef.current.position.y) * accel * dt;
       drift.velocity.z += (tempDesired.z - groupRef.current.position.z) * accel * dt;
 
-      // Cytoplasmic fluid viscosity damping
       const damping = Math.exp(-2.1 * dt);
       drift.velocity.multiplyScalar(damping);
 
@@ -169,7 +239,6 @@ export function OrganelleWrapper({
         rotLerp,
       );
     } else if (!isStructuralShell && isPrimarySelected) {
-      // Settle smoothly to exact base pose when selected inside the forensic block
       driftState.current.velocity.set(0, 0, 0);
       groupRef.current.position.x = THREE.MathUtils.lerp(
         groupRef.current.position.x,
@@ -203,8 +272,6 @@ export function OrganelleWrapper({
       );
     }
 
-    // Keep all organelles visible; apply translucent X-ray dimming to non-focused ones
-    groupRef.current.visible = true;
     const multiplier = disableHoverScale
       ? 1
       : isPrimarySelected
@@ -229,129 +296,101 @@ export function OrganelleWrapper({
       lerpSpeed,
     );
 
-    // Smoothly ghost non-selected organelles so the focused one pops cleanly while preserving anatomical context
-    if (contentRef.current) {
+    // Cached material ghosting with early exit once settled (zero steady-state CPU cost)
+    if (!materialsSettledRef.current) {
       const matLerp = Math.min(1, dt * 8);
-      contentRef.current.traverse((obj) => {
-        if (!(obj instanceof THREE.Mesh)) return;
-        const materials = Array.isArray(obj.material) ? obj.material : [obj.material];
-        for (const mat of materials) {
-          if (
-            !(
-              mat instanceof THREE.MeshStandardMaterial ||
-              mat instanceof THREE.MeshPhysicalMaterial ||
-              mat instanceof THREE.MeshBasicMaterial
-            )
-          ) {
-            continue;
+      let allDone = true;
+
+      for (const entry of trackedMaterialsRef.current) {
+        const { mat, origOpacity, origTransparent, origDepthWrite, origEmissive } = entry;
+        if (isDimmedByFocus) {
+          const targetOpacity = isStructuralShell
+            ? Math.min(origOpacity, 0.11)
+            : isHovered
+              ? 0.45
+              : 0.18;
+          if (!mat.transparent) {
+            mat.transparent = true;
+            mat.needsUpdate = true;
           }
+          mat.depthWrite = false;
+          mat.opacity = THREE.MathUtils.lerp(mat.opacity, targetOpacity, matLerp);
+          if (Math.abs(mat.opacity - targetOpacity) > 0.01) allDone = false;
 
-          if (!mat.userData.__orig) {
-            mat.userData.__orig = {
-              opacity: mat.opacity,
-              transparent: mat.transparent,
-              depthWrite: mat.depthWrite,
-              emissiveIntensity:
-                'emissiveIntensity' in mat ? mat.emissiveIntensity : 0,
-            };
+          if ('emissiveIntensity' in mat) {
+            const targetEm = isHovered ? 0.25 : 0.03;
+            mat.emissiveIntensity = THREE.MathUtils.lerp(
+              mat.emissiveIntensity,
+              targetEm,
+              matLerp,
+            );
+            if (Math.abs(mat.emissiveIntensity - targetEm) > 0.01) allDone = false;
           }
-
-          const orig = mat.userData.__orig as {
-            opacity: number;
-            transparent: boolean;
-            depthWrite: boolean;
-            emissiveIntensity: number;
-          };
-
-          if (isDimmedByFocus) {
-            const dimOpacity = isStructuralShell
-              ? Math.min(orig.opacity, 0.11)
-              : isHovered
-                ? 0.45
-                : 0.18;
-            if (!mat.transparent) {
-              mat.transparent = true;
+        } else {
+          mat.opacity = THREE.MathUtils.lerp(mat.opacity, origOpacity, matLerp);
+          if (Math.abs(mat.opacity - origOpacity) < 0.012) {
+            mat.opacity = origOpacity;
+            if (mat.transparent !== origTransparent) {
+              mat.transparent = origTransparent;
               mat.needsUpdate = true;
             }
-            mat.depthWrite = false;
-            mat.opacity = THREE.MathUtils.lerp(mat.opacity, dimOpacity, matLerp);
-            if ('emissiveIntensity' in mat) {
-              mat.emissiveIntensity = THREE.MathUtils.lerp(
-                mat.emissiveIntensity,
-                isHovered ? 0.25 : 0.03,
-                matLerp,
-              );
-            }
+            mat.depthWrite = origDepthWrite;
           } else {
-            mat.opacity = THREE.MathUtils.lerp(mat.opacity, orig.opacity, matLerp);
-            if (Math.abs(mat.opacity - orig.opacity) < 0.015) {
-              mat.opacity = orig.opacity;
-              if (mat.transparent !== orig.transparent) {
-                mat.transparent = orig.transparent;
-                mat.needsUpdate = true;
-              }
-              mat.depthWrite = orig.depthWrite;
-            }
-            if ('emissiveIntensity' in mat) {
-              const targetEmissive = isPrimarySelected
-                ? Math.max(orig.emissiveIntensity, 0.45)
-                : orig.emissiveIntensity;
-              mat.emissiveIntensity = THREE.MathUtils.lerp(
-                mat.emissiveIntensity,
-                targetEmissive,
-                matLerp,
-              );
-            }
+            allDone = false;
+          }
+
+          if ('emissiveIntensity' in mat) {
+            const targetEm = isPrimarySelected
+              ? Math.max(origEmissive, 0.45)
+              : origEmissive;
+            mat.emissiveIntensity = THREE.MathUtils.lerp(
+              mat.emissiveIntensity,
+              targetEm,
+              matLerp,
+            );
+            if (Math.abs(mat.emissiveIntensity - targetEm) > 0.012) allDone = false;
           }
         }
-      });
+      }
+
+      if (allDone) {
+        materialsSettledRef.current = true;
+      }
     }
 
-    // Project full 3D bounding box to 2D screen pixels so the square frames the ENTIRE organelle
-    if (isPrimarySelected && contentRef.current && blockRef.current) {
-      tempBox.setFromObject(contentRef.current);
-      if (!tempBox.isEmpty()) {
-        // Center the Html anchor on the organelle's true bounding box center
-        if (htmlAnchorRef.current) {
-          tempBox.getCenter(tempCenter);
-          groupRef.current.worldToLocal(tempCenter);
-          htmlAnchorRef.current.position.copy(tempCenter);
-        }
+    // Project only the 8 precomputed local box corners (fast O(1) instead of scanning all vertices!)
+    if (
+      isPrimarySelected &&
+      contentRef.current &&
+      blockRef.current &&
+      localCornersRef.current.length === 8
+    ) {
+      const worldMat = contentRef.current.matrixWorld;
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minY = Infinity;
+      let maxY = -Infinity;
 
-        const { min, max } = tempBox;
-        tempCorners[0].set(min.x, min.y, min.z);
-        tempCorners[1].set(min.x, min.y, max.z);
-        tempCorners[2].set(min.x, max.y, min.z);
-        tempCorners[3].set(min.x, max.y, max.z);
-        tempCorners[4].set(max.x, min.y, min.z);
-        tempCorners[5].set(max.x, min.y, max.z);
-        tempCorners[6].set(max.x, max.y, min.z);
-        tempCorners[7].set(max.x, max.y, max.z);
-
-        let minX = Infinity;
-        let maxX = -Infinity;
-        let minY = Infinity;
-        let maxY = -Infinity;
-
-        for (let i = 0; i < 8; i++) {
-          const p = tempCorners[i].project(camera);
-          const sx = (p.x * 0.5 + 0.5) * size.width;
-          const sy = (-p.y * 0.5 + 0.5) * size.height;
-          if (sx < minX) minX = sx;
-          if (sx > maxX) maxX = sx;
-          if (sy < minY) minY = sy;
-          if (sy > maxY) maxY = sy;
-        }
-
-        const padding = 44;
-        const maxAllowedW = size.width * 0.78;
-        const maxAllowedH = size.height * 0.72;
-        const targetW = THREE.MathUtils.clamp(maxX - minX + padding, 130, maxAllowedW);
-        const targetH = THREE.MathUtils.clamp(maxY - minY + padding, 130, maxAllowedH);
-
-        blockRef.current.style.width = `${Math.round(targetW)}px`;
-        blockRef.current.style.height = `${Math.round(targetH)}px`;
+      for (let i = 0; i < 8; i++) {
+        tempCorner.copy(localCornersRef.current[i]).applyMatrix4(worldMat).project(camera);
+        const sx = (tempCorner.x * 0.5 + 0.5) * size.width;
+        const sy = (-tempCorner.y * 0.5 + 0.5) * size.height;
+        if (sx < minX) minX = sx;
+        if (sx > maxX) maxX = sx;
+        if (sy < minY) minY = sy;
+        if (sy > maxY) maxY = sy;
       }
+
+      const padding = size.width < 768 ? 32 : 44;
+      const targetW = THREE.MathUtils.clamp(maxX - minX + padding, 118, size.width * 0.78);
+      const targetH = THREE.MathUtils.clamp(maxY - minY + padding, 118, size.height * 0.56);
+
+      const boxLerp = Math.min(1, dt * 14);
+      smoothSizeRef.current.w = THREE.MathUtils.lerp(smoothSizeRef.current.w, targetW, boxLerp);
+      smoothSizeRef.current.h = THREE.MathUtils.lerp(smoothSizeRef.current.h, targetH, boxLerp);
+
+      blockRef.current.style.width = `${Math.round(smoothSizeRef.current.w)}px`;
+      blockRef.current.style.height = `${Math.round(smoothSizeRef.current.h)}px`;
     }
   });
 
@@ -387,7 +426,6 @@ export function OrganelleWrapper({
     >
       <group ref={contentRef}>{children}</group>
 
-      {/* Dynamic Forensic Framing Block wrapping 100% of the isolated organelle */}
       {showLabelAnchor && (
         <group ref={htmlAnchorRef}>
           <Html center zIndexRange={[25, 0]} style={{ pointerEvents: 'none' }}>

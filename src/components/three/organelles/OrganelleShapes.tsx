@@ -109,19 +109,20 @@ export function VacuoleMesh({
   const scale: [number, number, number] = large ? [1.45, 1.05, 1.15] : [0.34, 0.3, 0.32];
   return (
     <group scale={scale}>
-      {/* Tonoplast Outer Membrane */}
+      {/* Tonoplast Outer Membrane (optimized clearcoat translucency without extra transmission pass) */}
       <mesh castShadow>
-        <sphereGeometry args={[1, 48, 36]} />
+        <sphereGeometry args={[1, 44, 34]} />
         <meshPhysicalMaterial
           color="#22d3ee"
           emissive="#0891b2"
-          emissiveIntensity={highlighted ? 0.55 : 0.18}
-          roughness={0.1}
-          clearcoat={0.75}
+          emissiveIntensity={highlighted ? 0.55 : 0.22}
+          roughness={0.12}
+          clearcoat={0.85}
           clearcoatRoughness={0.1}
-          transmission={0.38}
+          sheen={0.5}
+          sheenColor="#a5f3fc"
           transparent
-          opacity={large ? 0.5 : 0.66}
+          opacity={large ? 0.44 : 0.58}
           depthWrite={false}
         />
       </mesh>

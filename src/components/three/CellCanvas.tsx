@@ -5,13 +5,24 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import * as THREE from 'three';
 import { CELL_METADATA, ORGANELLES } from '@/data/organelles';
 import { useCellStore } from '@/store/useCellStore';
+import { useViewportProfile } from '@/hooks/useViewportProfile';
 import { AnimalCell3D } from '@/components/three/cells/AnimalCell3D';
 import { PlantCell3D } from '@/components/three/cells/PlantCell3D';
 import { ProkaryoteCell3D } from '@/components/three/cells/ProkaryoteCell3D';
 import { CellDivision3D } from '@/components/three/cells/CellDivision3D';
 import { StarParticleField } from '@/components/three/StarParticleField';
 
-function CameraRig() {
+interface CellCanvasProps {
+  paused?: boolean;
+}
+
+function CameraRig({
+  isMobile,
+  isPortrait,
+}: {
+  isMobile: boolean;
+  isPortrait: boolean;
+}) {
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const { camera } = useThree();
   const viewMode = useCellStore((s) => s.viewMode);
@@ -25,10 +36,12 @@ function CameraRig() {
   const isTransitioning = useRef(false);
 
   useEffect(() => {
+    const portraitDistMul = isPortrait ? 1.36 : 1;
+
     if (viewMode === 'division') {
-      desiredPos.current.set(0, 1.3, 9.4);
-      desiredTarget.current.set(0, -0.2, 0);
-      desiredFov.current = 42;
+      desiredPos.current.set(0, isPortrait ? 1.5 : 1.3, 9.4 * portraitDistMul);
+      desiredTarget.current.set(0, isPortrait ? -0.85 : -0.2, 0);
+      desiredFov.current = isPortrait ? 46 : 42;
       isTransitioning.current = true;
       return;
     }
@@ -40,11 +53,28 @@ function CameraRig() {
       ? ORGANELLES[selectedOrganelle!].cameraTargets[cellType]!
       : CELL_METADATA[cellType].defaultCamera;
 
-    desiredPos.current.set(...focus.position);
-    desiredTarget.current.set(...focus.target);
-    desiredFov.current = hasFocus ? 35 : 42;
+    const pos = new THREE.Vector3(...focus.position);
+    const target = new THREE.Vector3(...focus.target);
+
+    if (hasFocus) {
+      if (isMobile) {
+        // Shift target downward so the focused organelle + white frame sit cleanly ABOVE the Bottom Sheet
+        target.y -= 0.58;
+        pos.sub(target).multiplyScalar(isPortrait ? 1.25 : 1.05).add(target);
+      } else {
+        // On desktop, shift slightly so the focused organelle sits cleanly LEFT of the 410px right panel
+        target.x += 0.45;
+      }
+    } else if (isPortrait) {
+      // Pull camera back on portrait screens so the entire cell fits with generous breathing room
+      pos.multiplyScalar(portraitDistMul);
+    }
+
+    desiredPos.current.copy(pos);
+    desiredTarget.current.copy(target);
+    desiredFov.current = hasFocus ? (isPortrait ? 38 : 35) : isPortrait ? 45 : 42;
     isTransitioning.current = true;
-  }, [viewMode, cellType, selectedOrganelle, resetSignal]);
+  }, [viewMode, cellType, selectedOrganelle, resetSignal, isMobile, isPortrait]);
 
   useFrame((_, delta) => {
     if (!isTransitioning.current || !controlsRef.current) return;
@@ -76,10 +106,10 @@ function CameraRig() {
       ref={controlsRef}
       makeDefault
       enableDamping
-      dampingFactor={0.07}
+      dampingFactor={0.08}
       minDistance={2.8}
-      maxDistance={16}
-      rotateSpeed={0.75}
+      maxDistance={18}
+      rotateSpeed={isMobile ? 0.85 : 0.75}
       zoomSpeed={0.85}
       onStart={() => {
         isTransitioning.current = false;
@@ -88,21 +118,31 @@ function CameraRig() {
   );
 }
 
-function ActiveScene() {
+function ActiveScene({
+  isMobile,
+  reducedMotion,
+}: {
+  isMobile: boolean;
+  reducedMotion: boolean;
+}) {
   const viewMode = useCellStore((s) => s.viewMode);
   const cellType = useCellStore((s) => s.cellType);
   const selectedOrganelle = useCellStore((s) => s.selectedOrganelle);
   const hoveredOrganelle = useCellStore((s) => s.hoveredOrganelle);
 
-  const isIdle = selectedOrganelle === null && hoveredOrganelle === null;
+  const isIdle = selectedOrganelle === null && hoveredOrganelle === null && !reducedMotion;
 
   if (viewMode === 'division') {
     return (
       <>
-        <Float speed={0.8} rotationIntensity={0.03} floatIntensity={0.08}>
+        <Float
+          speed={reducedMotion ? 0 : 0.8}
+          rotationIntensity={0.03}
+          floatIntensity={0.08}
+        >
           <CellDivision3D />
         </Float>
-        <StarParticleField />
+        <StarParticleField count={isMobile ? 60 : 95} />
       </>
     );
   }
@@ -118,41 +158,49 @@ function ActiveScene() {
         {cellType === 'plant' && <PlantCell3D />}
         {cellType === 'prokaryote' && <ProkaryoteCell3D />}
       </Float>
-      <StarParticleField />
+      <StarParticleField count={isMobile ? 60 : 95} />
     </>
   );
 }
 
-export function CellCanvas() {
+export function CellCanvas({ paused = false }: CellCanvasProps) {
   const selectOrganelle = useCellStore((s) => s.selectOrganelle);
+  const { isMobile, isPortrait, reducedMotion } = useViewportProfile();
 
   return (
     <div className="relative h-full w-full touch-none">
       <Canvas
-        shadows
-        dpr={[1, 2]}
-        camera={{ position: [0, 3.6, 8.2], fov: 42 }}
+        frameloop={paused ? 'demand' : 'always'}
+        shadows={!isMobile}
+        dpr={isMobile ? [1, 1.5] : [1, 2]}
+        camera={{ position: [0, 3.6, isPortrait ? 11.2 : 8.2], fov: isPortrait ? 45 : 42 }}
         onPointerMissed={() => selectOrganelle(null)}
-        gl={{ antialias: true, alpha: true }}
+        gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
       >
-        {/* Pitch abyssal black void (3.jpg + 1.jpg) */}
         <color attach="background" args={['#020306']} />
-        <fog attach="fog" args={['#020306', 13, 25]} />
+        <fog attach="fog" args={['#020306', 14, 28]} />
 
-        {/* Cold chiaroscuro overhead key light (3.jpg) + cobalt chemistry rim lights (2.jpg + 4.jpg) */}
         <hemisphereLight args={['#99ccff', '#020617', 0.72]} />
-        <ambientLight intensity={0.28} />
-        <directionalLight position={[4, 9, 5]} intensity={1.55} color="#f8fafc" castShadow />
+        <ambientLight intensity={0.3} />
+        <directionalLight
+          position={[4, 9, 5]}
+          intensity={1.55}
+          color="#f8fafc"
+          castShadow={!isMobile}
+        />
         <directionalLight position={[-7, -3, -5]} intensity={0.95} color="#2563eb" />
         <pointLight position={[0, 4.5, 3]} intensity={0.75} color="#99ccff" />
         <pointLight position={[-4, -2, 4]} intensity={0.55} color="#1d4ed8" />
 
         <Suspense fallback={null}>
-          <ActiveScene />
+          <ActiveScene isMobile={isMobile} reducedMotion={reducedMotion} />
 
+          {/* Static baked shadow (frames={1}) eliminates per-frame shadow re-render overhead */}
           <ContactShadows
             position={[0, -3.12, 0]}
-            opacity={0.42}
+            frames={1}
+            resolution={isMobile ? 128 : 256}
+            opacity={0.4}
             scale={12}
             blur={2.6}
             far={5}
@@ -160,7 +208,7 @@ export function CellCanvas() {
           />
         </Suspense>
 
-        <CameraRig />
+        <CameraRig isMobile={isMobile} isPortrait={isPortrait} />
       </Canvas>
     </div>
   );

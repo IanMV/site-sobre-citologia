@@ -41,14 +41,13 @@ function createFourPointStarTexture(): THREE.CanvasTexture {
   return texture;
 }
 
-export function StarParticleField() {
+export function StarParticleField({ count = 95 }: { count?: number }) {
   const pointsRef = useRef<THREE.Points>(null);
   const orbitsRef = useRef<THREE.Group>(null);
 
   const starTexture = useMemo(() => createFourPointStarTexture(), []);
 
   const { positions, colors } = useMemo(() => {
-    const count = 95;
     const pos = new Float32Array(count * 3);
     const col = new Float32Array(count * 3);
 
@@ -82,7 +81,7 @@ export function StarParticleField() {
     }
 
     return { positions: pos, colors: col };
-  }, []);
+  }, [count]);
 
   useFrame((_, delta) => {
     if (pointsRef.current) {
