@@ -14,39 +14,55 @@
     width: 100%;
     margin: 0;
     padding: 0;
-    background-color: #05060a;
+    background-color: #09070b;
+    color: #ebe4cf;
     font-family: var(--font-sans);
   }
 }
 
-/* Forensic blueprint micro-grid overlay */
+/* Forensic histological grid with crimson/violet/ochre stain undertones */
 .forensic-grid {
   background-image:
-    linear-gradient(to right, rgba(102, 153, 255, 0.06) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(102, 153, 255, 0.06) 1px, transparent 1px),
-    linear-gradient(to right, rgba(196, 240, 0, 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(196, 240, 0, 0.03) 1px, transparent 1px);
+    linear-gradient(to right, rgba(192, 132, 252, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(192, 132, 252, 0.055) 1px, transparent 1px),
+    linear-gradient(to right, rgba(220, 38, 38, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(234, 179, 8, 0.04) 1px, transparent 1px);
   background-size: 36px 36px, 36px 36px, 144px 144px, 144px 144px;
 }
 
-/* Subtle analog film grain for detective / microscope feel */
+/* Stippled analog histological grain (3.jpg + 4.jpg) */
 .forensic-grain {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 0);
-  background-size: 4px 4px;
-  opacity: 0.25;
+  background-image:
+    radial-gradient(rgba(235, 228, 207, 0.09) 1px, transparent 0),
+    radial-gradient(rgba(168, 85, 247, 0.08) 1px, transparent 0);
+  background-size: 5px 5px, 11px 11px;
+  background-position: 0 0, 3px 4px;
+  opacity: 0.35;
 }
 
-/* Psychedelic chemical vignette */
+/* Circular Microscope Ocular Aperture (3.jpg) + Marbled Crimson/Violet Halo (4.jpg) */
 .microscope-vignette {
-  background: radial-gradient(
-    circle at 50% 50%,
-    transparent 52%,
-    rgba(7, 12, 28, 0.55) 82%,
-    rgba(3, 4, 8, 0.92) 100%
-  );
+  background:
+    radial-gradient(
+      circle at 50% 50%,
+      transparent 44%,
+      rgba(147, 51, 234, 0.1) 62%,
+      rgba(185, 28, 28, 0.14) 72%,
+      rgba(9, 7, 11, 0.88) 84%,
+      rgba(4, 3, 6, 0.99) 96%
+    );
 }
 
-/* Corner reticle bracket helper */
+/* Marbled chemical accent strip for panel headers (4.jpg) */
+.marbled-header {
+  background:
+    radial-gradient(circle at 12% 40%, rgba(220, 38, 38, 0.24), transparent 45%),
+    radial-gradient(circle at 86% 25%, rgba(234, 179, 8, 0.18), transparent 42%),
+    radial-gradient(circle at 50% 90%, rgba(168, 85, 247, 0.22), transparent 55%),
+    rgba(11, 8, 15, 0.94);
+}
+
+/* Forensic corner reticle brackets in ochre gold + crimson */
 .reticle-box {
   position: relative;
 }
@@ -55,23 +71,23 @@
 .reticle-box::after {
   content: "";
   position: absolute;
-  width: 10px;
-  height: 10px;
+  width: 11px;
+  height: 11px;
   pointer-events: none;
 }
 
 .reticle-box::before {
   top: -1px;
   left: -1px;
-  border-top: 2px solid #c4f000;
-  border-left: 2px solid #c4f000;
+  border-top: 2px solid #eab308;
+  border-left: 2px solid #eab308;
 }
 
 .reticle-box::after {
   bottom: -1px;
   right: -1px;
-  border-bottom: 2px solid #6699ff;
-  border-right: 2px solid #6699ff;
+  border-bottom: 2px solid #dc2626;
+  border-right: 2px solid #dc2626;
 }
 
 /* Custom thin technical scrollbars */
@@ -81,13 +97,13 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(5, 6, 10, 0.6);
+  background: rgba(9, 7, 11, 0.7);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(102, 153, 255, 0.35);
+  background: rgba(168, 85, 247, 0.45);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(196, 240, 0, 0.65);
+  background: rgba(234, 179, 8, 0.75);
 }

@@ -13,11 +13,13 @@ import {
   VacuoleMesh,
 } from '@/components/three/organelles/OrganelleShapes';
 import { useCellStore } from '@/store/useCellStore';
+import { getHistologicalStainTexture } from '@/components/three/textures/stainTextures';
 
 export function AnimalCell3D() {
   const selected = useCellStore((s) => s.selectedOrganelle);
   const hovered = useCellStore((s) => s.hoveredOrganelle);
   const cutawayMode = useCellStore((s) => s.cutawayMode);
+  const stainTex = useMemo(() => getHistologicalStainTexture(), []);
 
   const isHighlighted = (id: string) => selected === id || hovered === id;
 
@@ -66,13 +68,14 @@ export function AnimalCell3D() {
             ]}
           />
           <meshPhysicalMaterial
-            color="#0284c7"
-            emissive="#0369a1"
-            emissiveIntensity={isHighlighted('membrana-plasmatica') ? 0.45 : 0.14}
-            roughness={0.18}
-            metalness={0.05}
+            map={stainTex}
+            color="#c084fc"
+            emissive="#7e22ce"
+            emissiveIntensity={isHighlighted('membrana-plasmatica') ? 0.55 : 0.22}
+            roughness={0.32}
+            metalness={0.04}
             transparent
-            opacity={cutawayMode ? 0.52 : 0.24}
+            opacity={cutawayMode ? 0.58 : 0.28}
             side={THREE.DoubleSide}
             depthWrite={false}
           />
@@ -86,12 +89,13 @@ export function AnimalCell3D() {
             args={[2.68, 36, 28, 0, Math.PI * 2, Math.PI * 0.52, Math.PI * 0.48]}
           />
           <meshPhysicalMaterial
-            color="#0ea5e9"
-            emissive="#0284c7"
-            emissiveIntensity={isHighlighted('citoplasma') ? 0.35 : 0.08}
-            roughness={0.4}
+            map={stainTex}
+            color="#e9d5ff"
+            emissive="#9333ea"
+            emissiveIntensity={isHighlighted('citoplasma') ? 0.4 : 0.14}
+            roughness={0.45}
             transparent
-            opacity={0.22}
+            opacity={0.28}
             side={THREE.DoubleSide}
             depthWrite={false}
           />

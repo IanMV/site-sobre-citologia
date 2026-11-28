@@ -26,15 +26,15 @@ export function DossierDrawer() {
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: 40 }}
           transition={{ type: 'spring', damping: 28, stiffness: 280 }}
-          className="reticle-box pointer-events-auto absolute inset-x-3 bottom-3 top-20 z-30 flex flex-col border border-white/15 bg-[#05060a]/95 shadow-2xl backdrop-blur-xl md:inset-x-auto md:bottom-4 md:right-4 md:top-20 md:w-[520px]"
+          className="reticle-box pointer-events-auto absolute inset-x-3 bottom-3 top-20 z-30 flex flex-col border border-[#ebe4cf]/20 bg-[#09070b]/95 shadow-2xl backdrop-blur-xl md:inset-x-auto md:bottom-4 md:right-4 md:top-20 md:w-[520px]"
         >
           {/* Header */}
-          <div className="flex items-center justify-between border-b border-white/10 px-5 py-3.5">
+          <div className="marbled-header flex items-center justify-between border-b border-[#ebe4cf]/15 px-5 py-3.5">
             <div>
-              <span className="font-mono text-[10px] uppercase tracking-widest text-[#c4f000]">
+              <span className="font-mono text-[10px] uppercase tracking-widest text-[#eab308]">
                 DOSSIÊ DE INVESTIGAÇÃO
               </span>
-              <h2 className="font-display text-lg font-bold uppercase text-white">
+              <h2 className="font-display text-lg font-bold uppercase text-[#ebe4cf]">
                 {activeDossier === 'euk-prok' && 'Eucariontes × Procariontes'}
                 {activeDossier === 'junctions' && 'Junções Celulares'}
                 {activeDossier === 'references' && 'Arquivo de Referências'}

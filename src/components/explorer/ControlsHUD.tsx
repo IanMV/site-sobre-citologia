@@ -98,54 +98,57 @@ export function ControlsHUD() {
 
   return (
     <>
-      {/* Non-interactive Forensic Microscope Overlay Frame */}
+      {/* Non-interactive Forensic Microscope Overlay Frame (3.jpg circular ocular + 4.jpg marbled grain) */}
       <div className="forensic-grid pointer-events-none absolute inset-0 z-10" />
       <div className="forensic-grain pointer-events-none absolute inset-0 z-10" />
       <div className="microscope-vignette pointer-events-none absolute inset-0 z-10" />
+      <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center overflow-hidden">
+        <div className="h-[min(92vmin,860px)] w-[min(92vmin,860px)] rounded-full border border-[#ebe4cf]/12 shadow-[0_0_90px_rgba(168,85,247,0.14),inset_0_0_60px_rgba(220,38,38,0.08)]" />
+      </div>
 
       {/* Top-Left Forensic Case Stamp */}
-      <div className="pointer-events-none absolute left-3 top-3 z-20 hidden flex-col gap-1 border-l-2 border-[#c4f000] bg-[#05060a]/75 px-3 py-2 backdrop-blur-md lg:flex">
-        <div className="flex items-center gap-2 font-mono text-[10px] tracking-widest text-[#c4f000]">
+      <div className="marbled-header pointer-events-none absolute left-3 top-3 z-20 hidden flex-col gap-1 border-l-2 border-[#dc2626] px-3 py-2 backdrop-blur-md lg:flex">
+        <div className="flex items-center gap-2 font-mono text-[10px] tracking-widest text-[#eab308]">
           <Microscope className="h-3.5 w-3.5" />
-          <span>CASE #CYT-2026 // LAB-3D</span>
+          <span>CASE #CYT-2026 // STAIN-LAB</span>
         </div>
-        <div className="font-display text-sm font-bold uppercase tracking-wider text-white">
+        <div className="font-display text-sm font-bold uppercase tracking-wider text-[#ebe4cf]">
           {viewMode === 'specimen' ? activeMeta.name : `DIVISÃO // ${divisionType === 'mitosis' ? 'MITOSE' : 'MEIOSE'}`}
         </div>
-        <div className="font-mono text-[10px] text-slate-400">
+        <div className="font-mono text-[10px] text-[#c084fc]">
           {viewMode === 'specimen' ? `${taxonomy.label} • ${taxonomy.size}` : 'SIMULAÇÃO REVERSÍVEL EM TEMPO REAL'}
         </div>
       </div>
 
-      {/* Top-Right Forensic Telemetry & Scale Block (Blueprint inspired) */}
-      <div className="pointer-events-none absolute right-3 top-3 z-20 hidden border border-white/10 bg-[#05060a]/70 px-3 py-2 font-mono text-[10px] text-slate-400 backdrop-blur-md xl:block">
+      {/* Top-Right Forensic Telemetry & Scale Block */}
+      <div className="marbled-header pointer-events-none absolute right-3 top-3 z-20 hidden border border-[#ebe4cf]/15 px-3 py-2 font-mono text-[10px] text-[#ebe4cf]/70 backdrop-blur-md xl:block">
         <div className="flex items-center justify-between gap-6">
-          <span className="text-[#6699ff]">STAIN</span>
-          <span className="text-slate-200">{taxonomy.stain}</span>
+          <span className="text-[#c084fc]">STAIN</span>
+          <span className="text-[#ebe4cf]">{taxonomy.stain}</span>
         </div>
         <div className="mt-0.5 flex items-center justify-between gap-6">
-          <span className="text-[#6699ff]">MAG</span>
-          <span className="text-slate-200">4000X // FLUOR</span>
+          <span className="text-[#dc2626]">MAG</span>
+          <span className="text-[#ebe4cf]">4000X // H&amp;E-FLUOR</span>
         </div>
         {/* Technical Scale Bar */}
         <div className="mt-2 flex items-center gap-1.5">
           <span>0</span>
-          <div className="h-1.5 w-16 border-x border-b border-[#c4f000]/70" />
+          <div className="h-1.5 w-16 border-x border-b border-[#eab308]/80" />
           <span>50 µm</span>
         </div>
       </div>
 
       {/* Top-Center Floating Mode & Specimen Bar */}
       <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex flex-col items-center gap-2 px-3">
-        <div className="reticle-box pointer-events-auto flex flex-wrap items-center justify-center gap-1 border border-white/15 bg-[#05060a]/85 p-1 shadow-2xl backdrop-blur-xl">
+        <div className="reticle-box marbled-header pointer-events-auto flex flex-wrap items-center justify-center gap-1 border border-[#ebe4cf]/20 p-1 shadow-2xl backdrop-blur-xl">
           {/* Primary Mode Switch */}
           <button
             type="button"
             onClick={() => setViewMode('specimen')}
             className={`px-3 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider transition-all ${
               viewMode === 'specimen'
-                ? 'bg-[#6699ff] text-slate-950'
-                : 'text-slate-400 hover:bg-white/5 hover:text-white'
+                ? 'bg-[#c084fc] text-[#09070b]'
+                : 'text-[#ebe4cf]/70 hover:bg-white/5 hover:text-[#ebe4cf]'
             }`}
           >
             Espécimes 3D
@@ -155,15 +158,15 @@ export function ControlsHUD() {
             onClick={() => setViewMode('division')}
             className={`flex items-center gap-1.5 px-3 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider transition-all ${
               viewMode === 'division'
-                ? 'bg-[#c4f000] text-slate-950'
-                : 'text-slate-400 hover:bg-white/5 hover:text-white'
+                ? 'bg-[#eab308] text-[#09070b]'
+                : 'text-[#ebe4cf]/70 hover:bg-white/5 hover:text-[#ebe4cf]'
             }`}
           >
             <GitBranch className="h-3.5 w-3.5" />
             <span>Divisão 3D</span>
           </button>
 
-          <span className="mx-1 hidden h-4 w-px bg-white/15 sm:inline-block" />
+          <span className="mx-1 hidden h-4 w-px bg-[#ebe4cf]/20 sm:inline-block" />
 
           {/* Sub-selector: Cell Types OR Mitosis/Meiosis */}
           {viewMode === 'specimen' ? (
@@ -177,8 +180,8 @@ export function ControlsHUD() {
                   onClick={() => setCellType(type)}
                   className={`flex items-center gap-1.5 px-2.5 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-all ${
                     active
-                      ? 'border border-white/30 bg-white/10 text-white'
-                      : 'text-slate-400 hover:bg-white/5 hover:text-slate-200'
+                      ? 'border border-[#ebe4cf]/40 bg-[#ebe4cf]/12 text-[#ebe4cf]'
+                      : 'text-[#ebe4cf]/60 hover:bg-white/5 hover:text-[#ebe4cf]'
                   }`}
                 >
                   <span
@@ -196,8 +199,8 @@ export function ControlsHUD() {
                 onClick={() => setDivisionType('mitosis')}
                 className={`px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-all ${
                   divisionType === 'mitosis'
-                    ? 'border border-[#c4f000]/60 bg-[#c4f000]/15 text-[#c4f000]'
-                    : 'text-slate-400 hover:bg-white/5 hover:text-white'
+                    ? 'border border-[#eab308]/70 bg-[#eab308]/15 text-[#eab308]'
+                    : 'text-[#ebe4cf]/60 hover:bg-white/5 hover:text-[#ebe4cf]'
                 }`}
               >
                 Mitose
@@ -207,8 +210,8 @@ export function ControlsHUD() {
                 onClick={() => setDivisionType('meiosis')}
                 className={`px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-all ${
                   divisionType === 'meiosis'
-                    ? 'border border-[#e879f9]/60 bg-[#e879f9]/15 text-[#e879f9]'
-                    : 'text-slate-400 hover:bg-white/5 hover:text-white'
+                    ? 'border border-[#c084fc]/70 bg-[#c084fc]/15 text-[#c084fc]'
+                    : 'text-[#ebe4cf]/60 hover:bg-white/5 hover:text-[#ebe4cf]'
                 }`}
               >
                 Meiose
