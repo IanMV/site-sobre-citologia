@@ -47,14 +47,14 @@ export function OrganellePanel() {
   };
 
   return (
-    <AnimatePresence>
+    <AnimatePresence mode="wait">
       {organelle && (
         <motion.aside
           key={organelle.id}
-          initial={isMobile ? { opacity: 0, y: 120 } : { opacity: 0, x: 36 }}
+          initial={isMobile ? { opacity: 0, y: 90 } : { opacity: 0, x: 32 }}
           animate={{ opacity: 1, x: 0, y: 0 }}
-          exit={isMobile ? { opacity: 0, y: 120 } : { opacity: 0, x: 36 }}
-          transition={{ type: 'spring', damping: 30, stiffness: 320, mass: 0.9 }}
+          exit={isMobile ? { opacity: 0, y: 70 } : { opacity: 0, x: 24 }}
+          transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
           className={`reticle-box pointer-events-auto absolute z-30 flex flex-col border-white/20 bg-[#020306]/96 pb-[env(safe-area-inset-bottom)] shadow-2xl backdrop-blur-xl will-change-transform
             inset-x-0 bottom-0 border-t
             md:inset-x-auto md:bottom-4 md:right-4 md:top-20 md:w-[410px] md:border md:pb-0
@@ -193,25 +193,35 @@ export function OrganellePanel() {
                           <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" />
                         )}
                       </button>
-                      {isOpen && (
-                        <div className="space-y-2.5 border-t border-white/10 px-3.5 py-3 text-xs text-slate-300">
-                          {detail.paragraphs.map((p, pIdx) => (
-                            <p key={pIdx}>{p}</p>
-                          ))}
-                          {detail.youtubeId && (
-                            <div className="aspect-video overflow-hidden border border-white/10">
-                              <iframe
-                                className="h-full w-full"
-                                src={`https://www.youtube.com/embed/${detail.youtubeId}`}
-                                title={detail.title}
-                                loading="lazy"
-                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                allowFullScreen
-                              />
+                      <AnimatePresence initial={false}>
+                        {isOpen && (
+                          <motion.div
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: 'auto' }}
+                            exit={{ opacity: 0, height: 0 }}
+                            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                            className="overflow-hidden border-t border-white/10"
+                          >
+                            <div className="space-y-2.5 px-3.5 py-3 text-xs text-slate-300">
+                              {detail.paragraphs.map((p, pIdx) => (
+                                <p key={pIdx}>{p}</p>
+                              ))}
+                              {detail.youtubeId && (
+                                <div className="aspect-video overflow-hidden border border-white/10">
+                                  <iframe
+                                    className="h-full w-full"
+                                    src={`https://www.youtube.com/embed/${detail.youtubeId}`}
+                                    title={detail.title}
+                                    loading="lazy"
+                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                    allowFullScreen
+                                  />
+                                </div>
+                              )}
                             </div>
-                          )}
-                        </div>
-                      )}
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
                     </div>
                   );
                 })}

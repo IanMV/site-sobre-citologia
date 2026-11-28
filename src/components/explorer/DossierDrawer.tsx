@@ -27,14 +27,14 @@ export function DossierDrawer() {
   };
 
   return (
-    <AnimatePresence>
+    <AnimatePresence mode="wait">
       {activeDossier && (
         <motion.aside
           key={activeDossier}
-          initial={isMobile ? { opacity: 0, y: 120 } : { opacity: 0, x: 40 }}
+          initial={isMobile ? { opacity: 0, y: 90 } : { opacity: 0, x: 32 }}
           animate={{ opacity: 1, x: 0, y: 0 }}
-          exit={isMobile ? { opacity: 0, y: 120 } : { opacity: 0, x: 40 }}
-          transition={{ type: 'spring', damping: 30, stiffness: 320, mass: 0.9 }}
+          exit={isMobile ? { opacity: 0, y: 70 } : { opacity: 0, x: 24 }}
+          transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
           className="reticle-box pointer-events-auto absolute inset-x-0 bottom-0 top-24 z-30 flex flex-col border-t border-white/20 bg-[#020306]/96 pb-[env(safe-area-inset-bottom)] shadow-2xl backdrop-blur-xl will-change-transform md:inset-x-auto md:bottom-4 md:right-4 md:top-20 md:w-[520px] md:border md:pb-0"
         >
           {/* Swipeable Header */}

@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows, Float, OrbitControls } from '@react-three/drei';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
@@ -130,34 +130,93 @@ function ActiveScene({
   const selectedOrganelle = useCellStore((s) => s.selectedOrganelle);
   const hoveredOrganelle = useCellStore((s) => s.hoveredOrganelle);
 
-  const isIdle = selectedOrganelle === null && hoveredOrganelle === null && !reducedMotion;
+  const desiredKey = `${viewMode}:${cellType}`;
+  const [renderedKey, setRenderedKey] = useState(desiredKey);
+  const stageGroupRef = useRef<THREE.Group>(null);
+  const phaseRef = useRef<'idle' | 'exiting' | 'entering'>('idle');
+  const progressRef = useRef(1);
 
-  if (viewMode === 'division') {
-    return (
-      <>
-        <Float
-          speed={reducedMotion ? 0 : 0.8}
-          rotationIntensity={0.03}
-          floatIntensity={0.08}
-        >
-          <CellDivision3D />
-        </Float>
-        <StarParticleField count={isMobile ? 60 : 95} />
-      </>
-    );
-  }
+  useEffect(() => {
+    if (desiredKey === renderedKey) return;
+    if (reducedMotion) {
+      setRenderedKey(desiredKey);
+      return;
+    }
+    phaseRef.current = 'exiting';
+    progressRef.current = 0;
+  }, [desiredKey, renderedKey, reducedMotion]);
+
+  useFrame((_, delta) => {
+    const grp = stageGroupRef.current;
+    if (!grp || phaseRef.current === 'idle') return;
+    const dt = Math.min(delta, 0.05);
+
+    if (phaseRef.current === 'exiting') {
+      progressRef.current = Math.min(1, progressRef.current + dt * 5.2);
+      const t = progressRef.current;
+      const easeIn = t * t;
+      const s = THREE.MathUtils.lerp(1, 0.48, easeIn);
+      grp.scale.setScalar(s);
+      grp.rotation.y = THREE.MathUtils.lerp(0, 0.55, easeIn);
+      grp.position.z = THREE.MathUtils.lerp(0, -1.5, easeIn);
+
+      if (progressRef.current >= 1) {
+        setRenderedKey(desiredKey);
+        phaseRef.current = 'entering';
+        progressRef.current = 0;
+        grp.rotation.y = -0.5;
+        grp.position.z = 1.1;
+        grp.scale.setScalar(0.54);
+      }
+    } else if (phaseRef.current === 'entering') {
+      progressRef.current = Math.min(1, progressRef.current + dt * 3.4);
+      const t = progressRef.current;
+      // Smooth easeOutCubic with subtle physical settle
+      const easeOut = 1 - Math.pow(1 - t, 3);
+      const overshoot = Math.sin(t * Math.PI) * 0.035;
+      grp.scale.setScalar(THREE.MathUtils.lerp(0.54, 1, easeOut) + overshoot);
+      grp.rotation.y = THREE.MathUtils.lerp(-0.5, 0, easeOut);
+      grp.position.z = THREE.MathUtils.lerp(1.1, 0, easeOut);
+
+      if (progressRef.current >= 1) {
+        grp.scale.setScalar(1);
+        grp.rotation.y = 0;
+        grp.position.z = 0;
+        phaseRef.current = 'idle';
+      }
+    }
+  });
+
+  const [renderedMode, renderedCell] = renderedKey.split(':') as [
+    'specimen' | 'division',
+    'animal' | 'plant' | 'prokaryote',
+  ];
+
+  const isIdle = selectedOrganelle === null && hoveredOrganelle === null && !reducedMotion;
 
   return (
     <>
-      <Float
-        speed={isIdle ? 0.9 : 0}
-        rotationIntensity={isIdle ? 0.05 : 0}
-        floatIntensity={isIdle ? 0.1 : 0}
-      >
-        {cellType === 'animal' && <AnimalCell3D />}
-        {cellType === 'plant' && <PlantCell3D />}
-        {cellType === 'prokaryote' && <ProkaryoteCell3D />}
-      </Float>
+      <group ref={stageGroupRef}>
+        {renderedMode === 'division' ? (
+          <Float
+            speed={reducedMotion ? 0 : 0.8}
+            rotationIntensity={0.03}
+            floatIntensity={0.08}
+          >
+            <CellDivision3D />
+          </Float>
+        ) : (
+          <Float
+            speed={isIdle ? 0.9 : 0}
+            rotationIntensity={isIdle ? 0.05 : 0}
+            floatIntensity={isIdle ? 0.1 : 0}
+          >
+            {renderedCell === 'animal' && <AnimalCell3D />}
+            {renderedCell === 'plant' && <PlantCell3D />}
+            {renderedCell === 'prokaryote' && <ProkaryoteCell3D />}
+          </Float>
+        )}
+      </group>
       <StarParticleField count={isMobile ? 60 : 95} />
     </>
   );
