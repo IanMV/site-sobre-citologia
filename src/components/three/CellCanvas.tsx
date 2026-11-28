@@ -102,7 +102,7 @@ function ActiveScene() {
         <Float speed={0.8} rotationIntensity={0.03} floatIntensity={0.08}>
           <CellDivision3D />
         </Float>
-        <StarParticleField paused={false} />
+        <StarParticleField />
       </>
     );
   }
@@ -110,15 +110,15 @@ function ActiveScene() {
   return (
     <>
       <Float
-        speed={isIdle ? 1.1 : 0}
-        rotationIntensity={isIdle ? 0.06 : 0}
-        floatIntensity={isIdle ? 0.12 : 0}
+        speed={isIdle ? 0.9 : 0}
+        rotationIntensity={isIdle ? 0.05 : 0}
+        floatIntensity={isIdle ? 0.1 : 0}
       >
         {cellType === 'animal' && <AnimalCell3D />}
         {cellType === 'plant' && <PlantCell3D />}
         {cellType === 'prokaryote' && <ProkaryoteCell3D />}
       </Float>
-      <StarParticleField paused={!isIdle} />
+      <StarParticleField />
     </>
   );
 }

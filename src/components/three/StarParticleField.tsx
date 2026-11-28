@@ -41,14 +41,14 @@ function createFourPointStarTexture(): THREE.CanvasTexture {
   return texture;
 }
 
-export function StarParticleField({ paused = false }: { paused?: boolean }) {
+export function StarParticleField() {
   const pointsRef = useRef<THREE.Points>(null);
   const orbitsRef = useRef<THREE.Group>(null);
 
   const starTexture = useMemo(() => createFourPointStarTexture(), []);
 
   const { positions, colors } = useMemo(() => {
-    const count = 190;
+    const count = 95;
     const pos = new Float32Array(count * 3);
     const col = new Float32Array(count * 3);
 
@@ -66,8 +66,8 @@ export function StarParticleField({ paused = false }: { paused?: boolean }) {
     };
 
     for (let i = 0; i < count; i++) {
-      // Distribute in a deep spherical cloud around the cell (radius 3.4 to 9.5)
-      const r = 3.3 + rand() * 6.4;
+      // Distribute gently around the outer perimeter (radius 4.3 to 10.5)
+      const r = 4.3 + rand() * 6.2;
       const theta = rand() * Math.PI * 2;
       const phi = Math.acos(2 * rand() - 1);
 
@@ -85,14 +85,13 @@ export function StarParticleField({ paused = false }: { paused?: boolean }) {
   }, []);
 
   useFrame((_, delta) => {
-    if (paused) return;
     if (pointsRef.current) {
-      pointsRef.current.rotation.y += delta * 0.032;
-      pointsRef.current.rotation.x += delta * 0.01;
+      pointsRef.current.rotation.y += delta * 0.028;
+      pointsRef.current.rotation.x += delta * 0.008;
     }
     if (orbitsRef.current) {
-      orbitsRef.current.rotation.y -= delta * 0.04;
-      orbitsRef.current.rotation.z += delta * 0.015;
+      orbitsRef.current.rotation.y -= delta * 0.035;
+      orbitsRef.current.rotation.z += delta * 0.012;
     }
   });
 

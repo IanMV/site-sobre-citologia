@@ -52,20 +52,40 @@ export function OrganelleWrapper({
   const isStructuralShell =
     id === 'membrana-plasmatica' || id === 'parede-celular' || id === 'citoplasma';
 
-  // Unique deterministic fluid phase per organelle instance so each bobs organically
-  const fluidPhase = useMemo(() => {
-    let hash = 0;
-    for (let i = 0; i < id.length; i++) {
-      hash = (hash * 31 + id.charCodeAt(i)) % 1000;
+  // Biologically coherent cytoplasmic mobility profile per organelle type
+  const mobility = useMemo(() => {
+    switch (id) {
+      case 'nucleo':
+      case 'rer':
+        return { radius: 0.06, speed: 0.28, rotAmp: 0.06, repickSec: 5.5 };
+      case 'vacuolos':
+      case 'golgi':
+      case 'rel':
+      case 'nucleoide':
+        return { radius: 0.16, speed: 0.45, rotAmp: 0.16, repickSec: 4.2 };
+      case 'ribossomos':
+        return { radius: 0.14, speed: 0.55, rotAmp: 0.08, repickSec: 3.5 };
+      case 'flagelo':
+        return { radius: 0.04, speed: 0.3, rotAmp: 0.04, repickSec: 5.0 };
+      default:
+        // Mobile organelles: mitochondria, lysosomes, peroxisomes, chloroplasts, centrioles, plasmids
+        return { radius: 0.34, speed: 0.65, rotAmp: 0.32, repickSec: 3.4 };
     }
-    return hash * 0.07 + position[0] * 1.7 + position[1] * 2.3 + position[2] * 1.1;
-  }, [id, position]);
+  }, [id]);
 
-  const buoyancyTimeRef = useRef(0);
+  // Persistent organic wandering state (smooth viscous cytoplasmic drift)
+  const driftState = useRef({
+    timer: 0,
+    targetOffset: new THREE.Vector3(0, 0, 0),
+    targetRotOffset: new THREE.Vector3(0, 0, 0),
+    velocity: new THREE.Vector3(0, 0, 0),
+    initialized: false,
+  });
 
   // Reusable math objects for zero-GC screen-space bounding box projection
   const tempBox = useMemo(() => new THREE.Box3(), []);
   const tempCenter = useMemo(() => new THREE.Vector3(), []);
+  const tempDesired = useMemo(() => new THREE.Vector3(), []);
   const tempCorners = useMemo(
     () => Array.from({ length: 8 }, () => new THREE.Vector3()),
     [],
@@ -73,51 +93,84 @@ export function OrganelleWrapper({
 
   useFrame((_, delta) => {
     if (!groupRef.current) return;
-    const lerpSpeed = Math.min(1, delta * 9);
+    const dt = Math.min(delta, 0.05);
+    const lerpSpeed = Math.min(1, dt * 9);
 
-    // Cytoplasmic submersion/buoyancy animation: active only when nothing is hovered or selected
+    // Cohesive random cytoplasmic floating: active when nothing is hovered or selected
     const isSubmersionActive =
       !isStructuralShell && selectedOrganelle === null && hoveredOrganelle === null;
 
     if (isSubmersionActive) {
-      buoyancyTimeRef.current += delta;
-      const t = buoyancyTimeRef.current;
-      const amp = id === 'ribossomos' ? 0.45 : 1;
+      const drift = driftState.current;
+      drift.timer -= dt;
 
-      const targetX = position[0] + Math.cos(t * 0.85 + fluidPhase * 1.3) * 0.04 * amp;
-      const targetY = position[1] + Math.sin(t * 1.15 + fluidPhase) * 0.075 * amp;
-      const targetZ = position[2] + Math.sin(t * 0.72 + fluidPhase * 0.8) * 0.04 * amp;
+      if (!drift.initialized || drift.timer <= 0) {
+        drift.initialized = true;
+        drift.timer = mobility.repickSec * (0.65 + Math.random() * 0.85);
 
-      const targetRotX = rotation[0] + Math.sin(t * 0.9 + fluidPhase) * 0.05 * amp;
-      const targetRotZ = rotation[2] + Math.cos(t * 0.78 + fluidPhase) * 0.045 * amp;
+        // Pick a random 3D point inside a cohesive spherical drift zone
+        const u = Math.random();
+        const v = Math.random();
+        const theta = u * Math.PI * 2;
+        const phi = Math.acos(2 * v - 1);
+        const r = mobility.radius * (0.4 + Math.random() * 0.6);
 
-      groupRef.current.position.x = THREE.MathUtils.lerp(
-        groupRef.current.position.x,
-        targetX,
-        lerpSpeed,
+        drift.targetOffset.set(
+          r * Math.sin(phi) * Math.cos(theta),
+          r * Math.cos(phi) * 0.85,
+          r * Math.sin(phi) * Math.sin(theta),
+        );
+
+        drift.targetRotOffset.set(
+          (Math.random() - 0.5) * 2 * mobility.rotAmp,
+          (Math.random() - 0.5) * 2 * mobility.rotAmp,
+          (Math.random() - 0.5) * 2 * mobility.rotAmp,
+        );
+      }
+
+      // Viscous fluid steering (spring-damped drift so motion is smooth, non-periodic and organic)
+      tempDesired.set(
+        position[0] + drift.targetOffset.x,
+        position[1] + drift.targetOffset.y,
+        position[2] + drift.targetOffset.z,
       );
-      groupRef.current.position.y = THREE.MathUtils.lerp(
-        groupRef.current.position.y,
-        targetY,
-        lerpSpeed,
-      );
-      groupRef.current.position.z = THREE.MathUtils.lerp(
-        groupRef.current.position.z,
-        targetZ,
-        lerpSpeed,
-      );
+
+      // Keep mobile organelles gently bounded within the cell interior
+      const distFromOrigin = tempDesired.length();
+      if (distFromOrigin > 2.25 && id !== 'flagelo') {
+        tempDesired.multiplyScalar(2.25 / distFromOrigin);
+      }
+
+      const accel = mobility.speed * 1.4;
+      drift.velocity.x += (tempDesired.x - groupRef.current.position.x) * accel * dt;
+      drift.velocity.y += (tempDesired.y - groupRef.current.position.y) * accel * dt;
+      drift.velocity.z += (tempDesired.z - groupRef.current.position.z) * accel * dt;
+
+      // Cytoplasmic fluid viscosity damping
+      const damping = Math.exp(-2.1 * dt);
+      drift.velocity.multiplyScalar(damping);
+
+      groupRef.current.position.addScaledVector(drift.velocity, dt);
+
+      const rotLerp = Math.min(1, dt * 0.85);
       groupRef.current.rotation.x = THREE.MathUtils.lerp(
         groupRef.current.rotation.x,
-        targetRotX,
-        lerpSpeed,
+        rotation[0] + drift.targetRotOffset.x,
+        rotLerp,
+      );
+      groupRef.current.rotation.y = THREE.MathUtils.lerp(
+        groupRef.current.rotation.y,
+        rotation[1] + drift.targetRotOffset.y,
+        rotLerp,
       );
       groupRef.current.rotation.z = THREE.MathUtils.lerp(
         groupRef.current.rotation.z,
-        targetRotZ,
-        lerpSpeed,
+        rotation[2] + drift.targetRotOffset.z,
+        rotLerp,
       );
     } else if (!isStructuralShell && isPrimarySelected) {
       // Settle smoothly to exact base pose when selected inside the forensic block
+      driftState.current.velocity.set(0, 0, 0);
       groupRef.current.position.x = THREE.MathUtils.lerp(
         groupRef.current.position.x,
         position[0],
@@ -136,6 +189,11 @@ export function OrganelleWrapper({
       groupRef.current.rotation.x = THREE.MathUtils.lerp(
         groupRef.current.rotation.x,
         rotation[0],
+        lerpSpeed,
+      );
+      groupRef.current.rotation.y = THREE.MathUtils.lerp(
+        groupRef.current.rotation.y,
+        rotation[1],
         lerpSpeed,
       );
       groupRef.current.rotation.z = THREE.MathUtils.lerp(
