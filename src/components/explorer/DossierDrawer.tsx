@@ -7,6 +7,7 @@ import {
 } from '@/data/topics';
 import { useCellStore } from '@/store/useCellStore';
 import { useViewportProfile } from '@/hooks/useViewportProfile';
+import { JunctionDiagramSVG } from '@/components/explorer/JunctionDiagramSVG';
 
 export function DossierDrawer() {
   const activeDossier = useCellStore((s) => s.activeDossier);
@@ -188,6 +189,7 @@ export function DossierDrawer() {
                       <p className="mt-0.5 font-mono text-[10px] uppercase text-[#99ccff]">
                         {item.role}
                       </p>
+                      <JunctionDiagramSVG id={item.id} />
                       <p className="mt-2.5 text-slate-300">{item.description}</p>
                       <dl className="mt-3 grid gap-2 border-t border-white/10 pt-3 font-mono text-[10px] sm:grid-cols-3">
                         <div>

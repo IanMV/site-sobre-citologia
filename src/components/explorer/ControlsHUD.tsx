@@ -2,12 +2,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   BookOpen,
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronUp,
   Dna,
   Eye,
+  Film,
   FolderOpen,
   GitBranch,
   Layers,
@@ -19,7 +21,7 @@ import {
   Search,
   X,
 } from 'lucide-react';
-import { CELL_METADATA, getOrganellesByCell } from '@/data/organelles';
+import { CELL_METADATA, getOrganellesByCell, ORGANELLES } from '@/data/organelles';
 import { CELL_DIVISION } from '@/data/topics';
 import { useCellStore } from '@/store/useCellStore';
 import type { CellType } from '@/types/cytology';
@@ -58,10 +60,12 @@ function FourPointStar({ className = 'h-3 w-3' }: { className?: string }) {
   );
 }
 
-export function ControlsHUD() {
+export function ControlsHUD({ onReplayIntro }: { onReplayIntro?: () => void }) {
   const viewMode = useCellStore((s) => s.viewMode);
   const cellType = useCellStore((s) => s.cellType);
   const selectedOrganelle = useCellStore((s) => s.selectedOrganelle);
+  const hoveredOrganelle = useCellStore((s) => s.hoveredOrganelle);
+  const inspectedOrganelles = useCellStore((s) => s.inspectedOrganelles);
   const cutawayMode = useCellStore((s) => s.cutawayMode);
   const divisionType = useCellStore((s) => s.divisionType);
   const divisionPhaseIndex = useCellStore((s) => s.divisionPhaseIndex);
@@ -123,8 +127,15 @@ export function ControlsHUD() {
   }, [divisionType]);
 
   const currentDivisionStep = divisionSteps[divisionPhaseIndex] ?? divisionSteps[0];
+  const allCellOrganelles = useMemo(() => getOrganellesByCell(cellType), [cellType]);
+  const inspectedInCell = useMemo(
+    () =>
+      allCellOrganelles.filter((o) => inspectedOrganelles.includes(o.id)).length,
+    [allCellOrganelles, inspectedOrganelles],
+  );
   const activeMeta = CELL_METADATA[cellType];
   const taxonomy = TAXONOMY_META[cellType];
+  const hoveredMeta = hoveredOrganelle ? ORGANELLES[hoveredOrganelle] : null;
   const showMobileDock =
     viewMode === 'specimen' && !selectedOrganelle && !activeDossier && !indexOpen;
 
@@ -409,6 +420,18 @@ export function ControlsHUD() {
           <BookOpen className="h-3.5 w-3.5" />
           <span>Fontes</span>
         </button>
+
+        {onReplayIntro && (
+          <button
+            type="button"
+            onClick={onReplayIntro}
+            title="Rever animação de introdução"
+            className="flex items-center gap-2 border border-white/15 bg-[#020306]/85 px-2.5 py-2 font-mono text-[11px] uppercase tracking-wider text-slate-400 backdrop-blur-md transition-all hover:border-white/40 hover:text-white"
+          >
+            <Film className="h-3.5 w-3.5" />
+            <span>Intro</span>
+          </button>
+        )}
       </div>
 
       {/* MOBILE-FIRST THUMB-ZONE BOTTOM DOCK (< md) with smooth AnimatePresence */}
@@ -466,6 +489,19 @@ export function ControlsHUD() {
                     <BookOpen className="h-4 w-4 text-[#99ccff]" />
                     <span>Fontes</span>
                   </button>
+                  {onReplayIntro && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDossierMenuOpen(false);
+                        onReplayIntro();
+                      }}
+                      className="col-span-3 flex min-h-[38px] items-center justify-center gap-2 border border-white/10 bg-black/50 px-2 font-mono text-[10px] uppercase tracking-wider text-slate-300 active:bg-white/15"
+                    >
+                      <Film className="h-3.5 w-3.5 text-[#99ccff]" />
+                      <span>Rever Animação de Intro</span>
+                    </button>
+                  )}
                 </motion.div>
               )}
             </AnimatePresence>
@@ -530,24 +566,47 @@ export function ControlsHUD() {
             transition={{ type: 'spring', stiffness: 320, damping: 28 }}
             className="reticle-box pointer-events-auto absolute inset-x-3 bottom-3 top-28 z-30 flex flex-col border border-white/20 bg-[#020306]/96 pb-[env(safe-area-inset-bottom)] shadow-2xl backdrop-blur-xl will-change-transform md:inset-x-auto md:left-3 md:top-24 md:w-72 lg:top-28"
           >
-            <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
-              <div>
-                <span className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest text-[#99ccff]">
-                  <FourPointStar className="h-2.5 w-2.5 text-white" />
-                  EVIDENCE INDEX
-                </span>
-                <h2 className="font-display text-sm font-bold uppercase text-white">
-                  {activeMeta.name}
-                </h2>
+            <div className="border-b border-white/10 px-4 py-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <span className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest text-[#99ccff]">
+                    <FourPointStar className="h-2.5 w-2.5 text-white" />
+                    EVIDENCE INDEX
+                  </span>
+                  <h2 className="font-display text-sm font-bold uppercase text-white">
+                    {activeMeta.name}
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIndexOpen(false)}
+                  className="flex h-10 w-10 items-center justify-center text-slate-400 hover:bg-white/10 hover:text-white"
+                  aria-label="Fechar índice"
+                >
+                  <X className="h-4 w-4" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setIndexOpen(false)}
-                className="flex h-10 w-10 items-center justify-center text-slate-400 hover:bg-white/10 hover:text-white"
-                aria-label="Fechar índice"
-              >
-                <X className="h-4 w-4" />
-              </button>
+              {/* Investigation Progress Bar */}
+              <div className="mt-2.5">
+                <div className="flex items-center justify-between font-mono text-[9px] uppercase tracking-widest text-slate-400">
+                  <span>ANALISADAS</span>
+                  <span className="text-[#99ccff]">
+                    {inspectedInCell} / {allCellOrganelles.length}
+                  </span>
+                </div>
+                <div className="mt-1 h-0.5 w-full bg-white/10">
+                  <div
+                    className="h-full bg-[#6699ff] transition-all duration-300"
+                    style={{
+                      width: `${
+                        allCellOrganelles.length > 0
+                          ? (inspectedInCell / allCellOrganelles.length) * 100
+                          : 0
+                      }%`,
+                    }}
+                  />
+                </div>
+              </div>
             </div>
 
             <div className="p-3">
@@ -597,6 +656,9 @@ export function ControlsHUD() {
                           {org.subtitle}
                         </div>
                       </div>
+                      {inspectedOrganelles.includes(org.id) && (
+                        <Check className="h-3.5 w-3.5 shrink-0 text-[#99ccff]" />
+                      )}
                     </button>
                   </li>
                 );
@@ -749,14 +811,42 @@ export function ControlsHUD() {
         )}
       </AnimatePresence>
 
-      {/* Desktop Bottom Gesture Hint */}
+      {/* Desktop Bottom Live Hover Readout / Gesture Hint */}
       {viewMode === 'specimen' && !selectedOrganelle && !activeDossier && (
         <div className="pointer-events-none absolute inset-x-0 bottom-4 z-10 hidden justify-center px-4 md:flex">
-          <div className="flex items-center gap-2 border border-white/15 bg-[#020306]/85 px-4 py-1.5 font-mono text-[10px] uppercase tracking-widest text-slate-300 backdrop-blur-md">
-            <FourPointStar className="h-2.5 w-2.5 text-[#99ccff]" />
-            <span>ARRASTE PARA GIRAR • ZOOM • CLIQUE NA ORGANELA</span>
-            <FourPointStar className="h-2.5 w-2.5 text-[#99ccff]" />
-          </div>
+          <AnimatePresence mode="wait">
+            {hoveredMeta ? (
+              <motion.div
+                key={hoveredMeta.id}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.14 }}
+                className="flex items-center gap-2 border border-white/40 bg-[#020306]/92 px-4 py-1.5 font-mono text-[10px] uppercase tracking-widest text-white shadow-xl backdrop-blur-md"
+              >
+                <span
+                  className="h-2 w-2 shrink-0"
+                  style={{ backgroundColor: hoveredMeta.color }}
+                />
+                <span>{hoveredMeta.name}</span>
+                <span className="text-slate-600">//</span>
+                <span className="text-[#99ccff]">CLIQUE PARA LAUDO</span>
+              </motion.div>
+            ) : (
+              <motion.div
+                key="idle-hint"
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.14 }}
+                className="flex items-center gap-2 border border-white/15 bg-[#020306]/85 px-4 py-1.5 font-mono text-[10px] uppercase tracking-widest text-slate-300 backdrop-blur-md"
+              >
+                <FourPointStar className="h-2.5 w-2.5 text-[#99ccff]" />
+                <span>ARRASTE PARA GIRAR • ZOOM • CLIQUE NA ORGANELA</span>
+                <FourPointStar className="h-2.5 w-2.5 text-[#99ccff]" />
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       )}
     </>

@@ -3,6 +3,7 @@ import { CellCanvas } from '@/components/three/CellCanvas';
 import { ControlsHUD } from '@/components/explorer/ControlsHUD';
 import { OrganellePanel } from '@/components/explorer/OrganellePanel';
 import { SharkZoomIntro } from '@/components/intro/SharkZoomIntro';
+import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 
 const DossierDrawer = lazy(() =>
   import('@/components/explorer/DossierDrawer').then((m) => ({
@@ -13,10 +14,12 @@ const DossierDrawer = lazy(() =>
 export function ExplorerPage() {
   const [introDone, setIntroDone] = useState(false);
 
+  useKeyboardShortcuts(introDone);
+
   return (
     <main className="relative h-dvh w-screen overflow-hidden bg-[#020306]">
       <CellCanvas paused={!introDone} />
-      <ControlsHUD />
+      <ControlsHUD onReplayIntro={() => setIntroDone(false)} />
       <OrganellePanel />
       <Suspense fallback={null}>
         <DossierDrawer />

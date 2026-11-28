@@ -3,21 +3,69 @@ import { AnimatePresence, motion, type PanInfo } from 'framer-motion';
 import {
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ChevronUp,
   ExternalLink,
   Maximize2,
   Minimize2,
+  Play,
   PlayCircle,
   X,
 } from 'lucide-react';
-import { CELL_METADATA, ORGANELLES } from '@/data/organelles';
+import { CELL_METADATA, getOrganellesByCell, ORGANELLES } from '@/data/organelles';
 import { useCellStore } from '@/store/useCellStore';
 import { useViewportProfile } from '@/hooks/useViewportProfile';
+
+function YouTubeFacade({ videoId, title }: { videoId: string; title: string }) {
+  const [loaded, setLoaded] = useState(false);
+
+  if (loaded) {
+    return (
+      <div className="aspect-video overflow-hidden border border-white/15 bg-black">
+        <iframe
+          className="h-full w-full"
+          src={`https://www.youtube.com/embed/${videoId}?autoplay=1`}
+          title={title}
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowFullScreen
+        />
+      </div>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={() => setLoaded(true)}
+      className="group relative aspect-video w-full overflow-hidden border border-white/15 bg-black text-left"
+      aria-label={`Reproduzir vídeo: ${title}`}
+    >
+      <img
+        src={`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`}
+        alt={title}
+        loading="lazy"
+        className="h-full w-full object-cover opacity-70 transition-transform duration-300 group-hover:scale-105 group-hover:opacity-90"
+      />
+      <div className="absolute inset-0 bg-gradient-to-t from-[#020306]/90 via-[#020306]/25 to-transparent" />
+      <div className="absolute inset-0 flex items-center justify-center">
+        <span className="flex h-12 w-12 items-center justify-center border border-white/80 bg-[#020306]/80 text-white shadow-xl backdrop-blur-sm transition-transform group-hover:scale-110 group-hover:border-[#99ccff] group-hover:text-[#99ccff]">
+          <Play className="ml-0.5 h-5 w-5 fill-current" />
+        </span>
+      </div>
+      <span className="absolute bottom-2 left-2.5 font-mono text-[10px] uppercase tracking-widest text-[#99ccff]">
+        ✦ CARREGAR REGISTRO DE VÍDEO
+      </span>
+    </button>
+  );
+}
 
 export function OrganellePanel() {
   const selectedId = useCellStore((s) => s.selectedOrganelle);
   const currentCell = useCellStore((s) => s.cellType);
   const selectOrganelle = useCellStore((s) => s.selectOrganelle);
+  const selectNextOrganelle = useCellStore((s) => s.selectNextOrganelle);
+  const selectPrevOrganelle = useCellStore((s) => s.selectPrevOrganelle);
   const setCellType = useCellStore((s) => s.setCellType);
   const { isMobile } = useViewportProfile();
 
@@ -25,6 +73,10 @@ export function OrganellePanel() {
   const [openDetailIdx, setOpenDetailIdx] = useState<number | null>(null);
 
   const organelle = selectedId ? ORGANELLES[selectedId] : null;
+  const cellOrganelles = getOrganellesByCell(currentCell);
+  const currentIndex = selectedId
+    ? cellOrganelles.findIndex((o) => o.id === selectedId)
+    : -1;
 
   const handleClose = () => {
     selectOrganelle(null);
@@ -207,16 +259,10 @@ export function OrganellePanel() {
                                 <p key={pIdx}>{p}</p>
                               ))}
                               {detail.youtubeId && (
-                                <div className="aspect-video overflow-hidden border border-white/10">
-                                  <iframe
-                                    className="h-full w-full"
-                                    src={`https://www.youtube.com/embed/${detail.youtubeId}`}
-                                    title={detail.title}
-                                    loading="lazy"
-                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                    allowFullScreen
-                                  />
-                                </div>
+                                <YouTubeFacade
+                                  videoId={detail.youtubeId}
+                                  title={detail.title}
+                                />
                               )}
                             </div>
                           </motion.div>
@@ -236,19 +282,11 @@ export function OrganellePanel() {
                   <span>REGISTRO EM VÍDEO</span>
                 </h3>
                 {organelle.youtubeIds.map((vid) => (
-                  <div
+                  <YouTubeFacade
                     key={vid}
-                    className="aspect-video overflow-hidden border border-white/10 bg-black"
-                  >
-                    <iframe
-                      className="h-full w-full"
-                      src={`https://www.youtube.com/embed/${vid}`}
-                      title={`Vídeo sobre ${organelle.name}`}
-                      loading="lazy"
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                      allowFullScreen
-                    />
-                  </div>
+                    videoId={vid}
+                    title={`Vídeo sobre ${organelle.name}`}
+                  />
                 ))}
               </div>
             )}
@@ -276,6 +314,40 @@ export function OrganellePanel() {
               </div>
             )}
           </div>
+
+          {/* Sequential Organelle Tour Footer */}
+          {cellOrganelles.length > 1 && (
+            <div className="flex items-center justify-between border-t border-white/15 bg-black/70 px-3 py-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setOpenDetailIdx(null);
+                  selectPrevOrganelle();
+                }}
+                className="flex min-h-[38px] items-center gap-1 border border-white/15 bg-white/5 px-2.5 font-mono text-[10px] uppercase tracking-wider text-slate-200 transition-colors hover:border-white hover:text-white active:bg-white/15"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+                <span>Anterior</span>
+              </button>
+
+              <span className="font-mono text-[10px] tracking-widest text-[#99ccff]">
+                {String(Math.max(0, currentIndex) + 1).padStart(2, '0')} /{' '}
+                {String(cellOrganelles.length).padStart(2, '0')}
+              </span>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setOpenDetailIdx(null);
+                  selectNextOrganelle();
+                }}
+                className="flex min-h-[38px] items-center gap-1 border border-white/15 bg-white/5 px-2.5 font-mono text-[10px] uppercase tracking-wider text-slate-200 transition-colors hover:border-white hover:text-white active:bg-white/15"
+              >
+                <span>Próxima</span>
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
         </motion.aside>
       )}
     </AnimatePresence>
