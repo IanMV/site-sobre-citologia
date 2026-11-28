@@ -1,21 +1,20 @@
 import { useEffect, useRef } from 'react';
+import { getOrganicNoiseCanvas } from '@/components/intro/scenes/canvasTextures';
 
 export interface SharkScalesSceneProps {
   active: boolean;
 }
 
 /**
- * Editable parameters for the procedural Shark Dermal Denticles (Placoid Scales)
+ * Editable parameters for the Chiaroscuro Shark Dermal Denticles (Placoid Scales)
  */
 const SCALES_CONFIG = {
-  scaleWidth: 74,
-  scaleHeight: 82,
-  colSpacing: 76,
-  rowSpacing: 58,
+  scaleWidth: 72,
+  scaleHeight: 80,
+  colSpacing: 72,
+  rowSpacing: 54,
   bgColor: '#020306',
-  ridgeLight: 'rgba(241, 245, 249, 0.62)',
-  cobaltRim: 'rgba(102, 153, 255, 0.34)',
-  shimmerSpeed: 1.4,
+  shimmerSpeed: 1.25,
 };
 
 function drawPlacoidScale(
@@ -29,46 +28,62 @@ function drawPlacoidScale(
   ctx.save();
   ctx.translate(x, y);
 
-  // Subtle shadow beneath interlocking scale
+  // Ambient occlusion shadow beneath each interlocking scale
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.92)';
+  ctx.shadowBlur = 12;
+  ctx.shadowOffsetY = 5;
+
   ctx.beginPath();
   ctx.moveTo(0, -h * 0.5);
-  ctx.bezierCurveTo(w * 0.45, -h * 0.2, w * 0.54, h * 0.14, w * 0.36, h * 0.36);
-  ctx.lineTo(w * 0.16, h * 0.28);
+  ctx.bezierCurveTo(w * 0.44, -h * 0.2, w * 0.53, h * 0.14, w * 0.35, h * 0.36);
+  ctx.lineTo(w * 0.16, h * 0.27);
   ctx.lineTo(0, h * 0.54);
-  ctx.lineTo(-w * 0.16, h * 0.28);
-  ctx.lineTo(-w * 0.36, h * 0.36);
-  ctx.bezierCurveTo(-w * 0.54, h * 0.14, -w * 0.45, -h * 0.2, 0, -h * 0.5);
+  ctx.lineTo(-w * 0.16, h * 0.27);
+  ctx.lineTo(-w * 0.35, h * 0.36);
+  ctx.bezierCurveTo(-w * 0.53, h * 0.14, -w * 0.44, -h * 0.2, 0, -h * 0.5);
   ctx.closePath();
 
-  const grad = ctx.createLinearGradient(0, -h * 0.5, 0, h * 0.55);
-  const topLum = Math.round(135 + lightBoost * 75);
-  const midLum = Math.round(48 + lightBoost * 34);
-  grad.addColorStop(0, `rgb(${topLum}, ${topLum + 10}, ${Math.min(255, topLum + 26)})`);
-  grad.addColorStop(0.52, `rgb(${midLum}, ${midLum + 12}, ${midLum + 32})`);
-  grad.addColorStop(1, '#090d16');
+  // Asymmetric metallic mineral shading (lit top-left, deep cobalt-black bottom-right)
+  const grad = ctx.createLinearGradient(-w * 0.35, -h * 0.5, w * 0.35, h * 0.55);
+  const hi = Math.round(128 + lightBoost * 98);
+  const mid = Math.round(38 + lightBoost * 40);
+  grad.addColorStop(0, `rgb(${hi}, ${Math.min(255, hi + 10)}, ${Math.min(255, hi + 24)})`);
+  grad.addColorStop(0.42, `rgb(${mid}, ${mid + 12}, ${mid + 30})`);
+  grad.addColorStop(0.82, '#0a1122');
+  grad.addColorStop(1, '#020306');
 
   ctx.fillStyle = grad;
   ctx.fill();
 
-  ctx.strokeStyle = SCALES_CONFIG.cobaltRim;
-  ctx.lineWidth = 1.1;
+  // Turn off shadow for crisp internal hydrodynamic ridges
+  ctx.shadowColor = 'transparent';
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
+
+  // Central sculpted ridge (lit face + adjacent shadow groove for 3D relief)
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = `rgba(2, 6, 18, 0.72)`;
+  ctx.lineWidth = 3.2;
+  ctx.beginPath();
+  ctx.moveTo(2, -h * 0.4);
+  ctx.lineTo(2, h * 0.45);
   ctx.stroke();
 
-  // 3 sculpted longitudinal hydrodynamic ridges (trident denticle texture)
-  ctx.strokeStyle = SCALES_CONFIG.ridgeLight;
-  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = `rgba(226, 232, 240, ${0.22 + lightBoost * 0.52})`;
+  ctx.lineWidth = 1.6;
   ctx.beginPath();
   ctx.moveTo(0, -h * 0.42);
   ctx.lineTo(0, h * 0.46);
   ctx.stroke();
 
-  ctx.strokeStyle = `rgba(191, 219, 254, ${0.28 + lightBoost * 0.3})`;
-  ctx.lineWidth = 1.1;
+  // Lateral paired hydrodynamic ridges
+  ctx.strokeStyle = `rgba(153, 204, 255, ${0.14 + lightBoost * 0.34})`;
+  ctx.lineWidth = 1.15;
   ctx.beginPath();
-  ctx.moveTo(-w * 0.18, -h * 0.25);
-  ctx.quadraticCurveTo(-w * 0.22, h * 0.08, -w * 0.28, h * 0.32);
-  ctx.moveTo(w * 0.18, -h * 0.25);
-  ctx.quadraticCurveTo(w * 0.22, h * 0.08, w * 0.28, h * 0.32);
+  ctx.moveTo(-w * 0.18, -h * 0.24);
+  ctx.quadraticCurveTo(-w * 0.22, h * 0.08, -w * 0.27, h * 0.31);
+  ctx.moveTo(w * 0.18, -h * 0.24);
+  ctx.quadraticCurveTo(w * 0.22, h * 0.08, w * 0.27, h * 0.31);
   ctx.stroke();
 
   ctx.restore();
@@ -84,6 +99,8 @@ export function SharkScalesScene({ active }: SharkScalesSceneProps) {
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
+
+    const noisePattern = ctx.createPattern(getOrganicNoiseCanvas(), 'repeat');
 
     let width = 0;
     let height = 0;
@@ -124,10 +141,9 @@ export function SharkScalesScene({ active }: SharkScalesSceneProps) {
             c * SCALES_CONFIG.colSpacing + (r % 2 === 0 ? 0 : SCALES_CONFIG.colSpacing * 0.5);
           const y = r * SCALES_CONFIG.rowSpacing;
 
-          // Optical center focus + gentle traveling underwater sheen
           const dist = Math.hypot(x - cx, y - cy) / maxDist;
-          const sheen = 0.5 + 0.5 * Math.sin(shimmerTime + x * 0.008 - y * 0.006);
-          const lightBoost = Math.max(0, (1 - dist * 0.85) * (0.55 + sheen * 0.45));
+          const sheen = 0.5 + 0.5 * Math.sin(shimmerTime + x * 0.009 - y * 0.007);
+          const lightBoost = Math.max(0, (1 - dist * 0.92) * (0.45 + sheen * 0.55));
 
           drawPlacoidScale(
             ctx,
@@ -139,6 +155,20 @@ export function SharkScalesScene({ active }: SharkScalesSceneProps) {
           );
         }
       }
+
+      // Subtle mineral micro-grain overlay
+      if (noisePattern) {
+        ctx.fillStyle = noisePattern;
+        ctx.fillRect(0, 0, width, height);
+      }
+
+      // Cold optical depth-of-field vignette fading edges into #020306
+      const vig = ctx.createRadialGradient(cx, cy, maxDist * 0.18, cx, cy, maxDist * 0.92);
+      vig.addColorStop(0, 'rgba(102, 153, 255, 0.06)');
+      vig.addColorStop(0.55, 'rgba(2, 3, 6, 0.38)');
+      vig.addColorStop(1, 'rgba(2, 3, 6, 0.95)');
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, width, height);
 
       animId = requestAnimationFrame(render);
     };
