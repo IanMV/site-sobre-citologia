@@ -49,6 +49,20 @@ export function OrganelleWrapper({
     ? scale
     : [scale, scale, scale];
 
+  const isStructuralShell =
+    id === 'membrana-plasmatica' || id === 'parede-celular' || id === 'citoplasma';
+
+  // Unique deterministic fluid phase per organelle instance so each bobs organically
+  const fluidPhase = useMemo(() => {
+    let hash = 0;
+    for (let i = 0; i < id.length; i++) {
+      hash = (hash * 31 + id.charCodeAt(i)) % 1000;
+    }
+    return hash * 0.07 + position[0] * 1.7 + position[1] * 2.3 + position[2] * 1.1;
+  }, [id, position]);
+
+  const buoyancyTimeRef = useRef(0);
+
   // Reusable math objects for zero-GC screen-space bounding box projection
   const tempBox = useMemo(() => new THREE.Box3(), []);
   const tempCenter = useMemo(() => new THREE.Vector3(), []);
@@ -60,6 +74,76 @@ export function OrganelleWrapper({
   useFrame((_, delta) => {
     if (!groupRef.current) return;
     const lerpSpeed = Math.min(1, delta * 9);
+
+    // Cytoplasmic submersion/buoyancy animation: active only when nothing is hovered or selected
+    const isSubmersionActive =
+      !isStructuralShell && selectedOrganelle === null && hoveredOrganelle === null;
+
+    if (isSubmersionActive) {
+      buoyancyTimeRef.current += delta;
+      const t = buoyancyTimeRef.current;
+      const amp = id === 'ribossomos' ? 0.45 : 1;
+
+      const targetX = position[0] + Math.cos(t * 0.85 + fluidPhase * 1.3) * 0.04 * amp;
+      const targetY = position[1] + Math.sin(t * 1.15 + fluidPhase) * 0.075 * amp;
+      const targetZ = position[2] + Math.sin(t * 0.72 + fluidPhase * 0.8) * 0.04 * amp;
+
+      const targetRotX = rotation[0] + Math.sin(t * 0.9 + fluidPhase) * 0.05 * amp;
+      const targetRotZ = rotation[2] + Math.cos(t * 0.78 + fluidPhase) * 0.045 * amp;
+
+      groupRef.current.position.x = THREE.MathUtils.lerp(
+        groupRef.current.position.x,
+        targetX,
+        lerpSpeed,
+      );
+      groupRef.current.position.y = THREE.MathUtils.lerp(
+        groupRef.current.position.y,
+        targetY,
+        lerpSpeed,
+      );
+      groupRef.current.position.z = THREE.MathUtils.lerp(
+        groupRef.current.position.z,
+        targetZ,
+        lerpSpeed,
+      );
+      groupRef.current.rotation.x = THREE.MathUtils.lerp(
+        groupRef.current.rotation.x,
+        targetRotX,
+        lerpSpeed,
+      );
+      groupRef.current.rotation.z = THREE.MathUtils.lerp(
+        groupRef.current.rotation.z,
+        targetRotZ,
+        lerpSpeed,
+      );
+    } else if (!isStructuralShell && isPrimarySelected) {
+      // Settle smoothly to exact base pose when selected inside the forensic block
+      groupRef.current.position.x = THREE.MathUtils.lerp(
+        groupRef.current.position.x,
+        position[0],
+        lerpSpeed,
+      );
+      groupRef.current.position.y = THREE.MathUtils.lerp(
+        groupRef.current.position.y,
+        position[1],
+        lerpSpeed,
+      );
+      groupRef.current.position.z = THREE.MathUtils.lerp(
+        groupRef.current.position.z,
+        position[2],
+        lerpSpeed,
+      );
+      groupRef.current.rotation.x = THREE.MathUtils.lerp(
+        groupRef.current.rotation.x,
+        rotation[0],
+        lerpSpeed,
+      );
+      groupRef.current.rotation.z = THREE.MathUtils.lerp(
+        groupRef.current.rotation.z,
+        rotation[2],
+        lerpSpeed,
+      );
+    }
 
     if (isHiddenByIsolation) {
       // Smoothly shrink & hide all non-selected organelles to prevent visual clutter

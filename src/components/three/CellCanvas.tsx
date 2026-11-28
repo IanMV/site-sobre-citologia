@@ -105,6 +105,10 @@ function BlueprintStageRing() {
 function ActiveScene() {
   const viewMode = useCellStore((s) => s.viewMode);
   const cellType = useCellStore((s) => s.cellType);
+  const selectedOrganelle = useCellStore((s) => s.selectedOrganelle);
+  const hoveredOrganelle = useCellStore((s) => s.hoveredOrganelle);
+
+  const isIdle = selectedOrganelle === null && hoveredOrganelle === null;
 
   if (viewMode === 'division') {
     return (
@@ -115,7 +119,11 @@ function ActiveScene() {
   }
 
   return (
-    <Float speed={1.1} rotationIntensity={0.07} floatIntensity={0.14}>
+    <Float
+      speed={isIdle ? 1.1 : 0}
+      rotationIntensity={isIdle ? 0.06 : 0}
+      floatIntensity={isIdle ? 0.12 : 0}
+    >
       {cellType === 'animal' && <AnimalCell3D />}
       {cellType === 'plant' && <PlantCell3D />}
       {cellType === 'prokaryote' && <ProkaryoteCell3D />}
