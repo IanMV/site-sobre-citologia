@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
-import { AnimatePresence } from 'framer-motion';
 import * as THREE from 'three';
 import { ORGANELLES } from '@/data/organelles';
 import { useCellStore } from '@/store/useCellStore';
@@ -439,19 +438,15 @@ export function OrganelleWrapper({
     >
       <group ref={contentRef}>{children}</group>
 
-      {showLabelAnchor && (
+      {showLabelAnchor && isPrimarySelected && (
         <group ref={htmlAnchorRef}>
           <Html center zIndexRange={[25, 0]} style={{ pointerEvents: 'none' }}>
-            <AnimatePresence>
-              {isPrimarySelected && (
-                <ForensicSelectionBlock
-                  ref={blockRef}
-                  key={data.id}
-                  name={data.shortName ?? data.name}
-                  color={data.color}
-                />
-              )}
-            </AnimatePresence>
+            <ForensicSelectionBlock
+              ref={blockRef}
+              key={data.id}
+              name={data.shortName ?? data.name}
+              color={data.color}
+            />
           </Html>
         </group>
       )}
