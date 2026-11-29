@@ -23,7 +23,7 @@ export function attachResponsiveCanvas(
 
   let rafId = 0;
 
-  const measure = () => {
+  const measure = (notify: boolean) => {
     const width = window.innerWidth;
     const height = window.innerHeight;
     const isMobile = width < 768;
@@ -37,15 +37,17 @@ export function attachResponsiveCanvas(
     canvas.width = Math.floor(width * dpr);
     canvas.height = Math.floor(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    onResize?.(state);
+    if (notify) {
+      onResize?.(state);
+    }
   };
 
   const handleResize = () => {
     if (rafId) cancelAnimationFrame(rafId);
-    rafId = requestAnimationFrame(measure);
+    rafId = requestAnimationFrame(() => measure(true));
   };
 
-  measure();
+  measure(false);
   window.addEventListener('resize', handleResize, { passive: true });
 
   return {
