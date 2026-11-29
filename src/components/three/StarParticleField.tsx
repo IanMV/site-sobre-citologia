@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 
@@ -46,6 +46,12 @@ export function StarParticleField({ count = 95 }: { count?: number }) {
   const orbitsRef = useRef<THREE.Group>(null);
 
   const starTexture = useMemo(() => createFourPointStarTexture(), []);
+
+  useEffect(() => {
+    return () => {
+      starTexture.dispose();
+    };
+  }, [starTexture]);
 
   const { positions, colors } = useMemo(() => {
     const pos = new Float32Array(count * 3);

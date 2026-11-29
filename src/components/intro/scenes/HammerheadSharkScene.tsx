@@ -4,6 +4,7 @@ import {
   getFibrousTextureCanvas,
   getOrganicNoiseCanvas,
 } from '@/components/intro/scenes/canvasTextures';
+import { attachResponsiveCanvas } from '@/components/intro/scenes/useCanvasViewport';
 
 export interface HammerheadSharkSceneProps {
   swimming: boolean;
@@ -37,6 +38,13 @@ export function HammerheadSharkScene({ swimming }: HammerheadSharkSceneProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const swimmingRef = useRef(swimming);
   swimmingRef.current = swimming;
+  const wakeRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    if (swimming) {
+      wakeRef.current?.();
+    }
+  }, [swimming]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -47,7 +55,8 @@ export function HammerheadSharkScene({ swimming }: HammerheadSharkSceneProps) {
     const noisePattern = ctx.createPattern(getOrganicNoiseCanvas(), 'repeat');
     const fiberPattern = ctx.createPattern(getFibrousTextureCanvas(), 'repeat');
 
-    const stars = Array.from({ length: 34 }, (_, i) => ({
+    const starCount = window.innerWidth < 768 ? 20 : 34;
+    const stars = Array.from({ length: starCount }, (_, i) => ({
       x: ((i * 73.13 + 11) % 100) / 100,
       y: ((i * 41.77 + 7) % 100) / 100,
       size: 2.0 + (i % 4) * 1.35,
@@ -56,25 +65,25 @@ export function HammerheadSharkScene({ swimming }: HammerheadSharkSceneProps) {
       blue: i % 2 === 0,
     }));
 
-    let width = 0;
-    let height = 0;
-    const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth < 768 ? 1.5 : 2);
-      width = window.innerWidth;
-      height = window.innerHeight;
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    };
-    resize();
-    window.addEventListener('resize', resize);
-
     let animId = 0;
     let lastTs = performance.now();
     let swimTime = 0;
     let speedFactor = 1;
 
+    const scheduleNext = () => {
+      if (!animId) {
+        lastTs = performance.now();
+        animId = requestAnimationFrame(render);
+      }
+    };
+
+    const viewport = attachResponsiveCanvas(canvas, ctx, scheduleNext);
+
     const render = (now: number) => {
+      animId = 0;
+      const { width, height } = viewport.getState();
+      if (width === 0 || height === 0) return;
+
       const dt = Math.min((now - lastTs) / 1000, 0.05);
       lastTs = now;
 
@@ -402,14 +411,18 @@ export function HammerheadSharkScene({ swimming }: HammerheadSharkSceneProps) {
       ctx.fill();
       ctx.restore();
 
-      animId = requestAnimationFrame(render);
+      if (swimmingRef.current || speedFactor > 0) {
+        animId = requestAnimationFrame(render);
+      }
     };
 
-    animId = requestAnimationFrame(render);
+    wakeRef.current = scheduleNext;
+    scheduleNext();
 
     return () => {
-      cancelAnimationFrame(animId);
-      window.removeEventListener('resize', resize);
+      wakeRef.current = null;
+      if (animId) cancelAnimationFrame(animId);
+      viewport.cleanup();
     };
   }, []);
 

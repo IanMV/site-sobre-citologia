@@ -1,16 +1,46 @@
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { ContactShadows, Float, OrbitControls } from '@react-three/drei';
+import { ContactShadows, Float, Html, OrbitControls } from '@react-three/drei';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import * as THREE from 'three';
 import { CELL_METADATA, ORGANELLES } from '@/data/organelles';
 import { useCellStore } from '@/store/useCellStore';
 import { useViewportProfile } from '@/hooks/useViewportProfile';
 import { AnimalCell3D } from '@/components/three/cells/AnimalCell3D';
-import { PlantCell3D } from '@/components/three/cells/PlantCell3D';
-import { ProkaryoteCell3D } from '@/components/three/cells/ProkaryoteCell3D';
-import { CellDivision3D } from '@/components/three/cells/CellDivision3D';
 import { StarParticleField } from '@/components/three/StarParticleField';
+
+const PlantCell3D = lazy(() =>
+  import('@/components/three/cells/PlantCell3D').then((m) => ({
+    default: m.PlantCell3D,
+  })),
+);
+
+const ProkaryoteCell3D = lazy(() =>
+  import('@/components/three/cells/ProkaryoteCell3D').then((m) => ({
+    default: m.ProkaryoteCell3D,
+  })),
+);
+
+const CellDivision3D = lazy(() =>
+  import('@/components/three/cells/CellDivision3D').then((m) => ({
+    default: m.CellDivision3D,
+  })),
+);
+
+function Model3DFallback() {
+  return (
+    <Html center>
+      <div
+        role="status"
+        aria-live="polite"
+        className="pointer-events-none flex items-center gap-2.5 whitespace-nowrap border border-white/25 bg-[#020306]/90 px-3.5 py-2 font-mono text-[10px] uppercase tracking-widest text-[#99ccff] shadow-xl backdrop-blur-md"
+      >
+        <span className="h-2.5 w-2.5 animate-spin border border-white border-t-transparent" />
+        <span>Carregando modelo 3D...</span>
+      </div>
+    </Html>
+  );
+}
 
 interface CellCanvasProps {
   paused?: boolean;
@@ -231,10 +261,10 @@ export function CellCanvas({ paused = false }: CellCanvasProps) {
       <Canvas
         frameloop={paused ? 'demand' : 'always'}
         shadows={!isMobile}
-        dpr={isMobile ? [1, 1.5] : [1, 2]}
+        dpr={isMobile ? [1, 1.25] : [1, 2]}
         camera={{ position: [0, 3.6, isPortrait ? 11.2 : 8.2], fov: isPortrait ? 45 : 42 }}
         onPointerMissed={() => selectOrganelle(null)}
-        gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
+        gl={{ antialias: !isMobile, alpha: true, powerPreference: 'high-performance' }}
       >
         <color attach="background" args={['#020306']} />
         <fog attach="fog" args={['#020306', 14, 28]} />
@@ -251,7 +281,7 @@ export function CellCanvas({ paused = false }: CellCanvasProps) {
         <pointLight position={[0, 4.5, 3]} intensity={0.75} color="#99ccff" />
         <pointLight position={[-4, -2, 4]} intensity={0.55} color="#1d4ed8" />
 
-        <Suspense fallback={null}>
+        <Suspense fallback={<Model3DFallback />}>
           <ActiveScene isMobile={isMobile} reducedMotion={reducedMotion} />
 
           {/* Static baked shadow (frames={1}) eliminates per-frame shadow re-render overhead */}

@@ -99,17 +99,17 @@ export function OrganellePanel() {
   };
 
   return (
-    <AnimatePresence mode="wait">
+    <AnimatePresence>
       {organelle && (
         <motion.aside
-          key={organelle.id}
+          key="organelle-panel"
           initial={isMobile ? { opacity: 0, y: 90 } : { opacity: 0, x: 32 }}
           animate={{ opacity: 1, x: 0, y: 0 }}
           exit={isMobile ? { opacity: 0, y: 70 } : { opacity: 0, x: 24 }}
           transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-          className={`reticle-box pointer-events-auto absolute z-30 flex flex-col border-white/20 bg-[#020306]/96 pb-[env(safe-area-inset-bottom)] shadow-2xl backdrop-blur-xl will-change-transform
+          className={`reticle-box pointer-events-auto absolute z-30 flex flex-col border-white/20 bg-[#020306]/96 pb-[env(safe-area-inset-bottom)] shadow-2xl backdrop-blur-md will-change-transform
             inset-x-0 bottom-0 border-t
-            md:inset-x-auto md:bottom-4 md:right-4 md:top-20 md:w-[410px] md:border md:pb-0
+            md:inset-x-auto md:bottom-4 md:right-4 md:top-20 md:w-[410px] md:border md:pb-0 md:backdrop-blur-xl
             ${mobileExpanded ? 'h-[84dvh] md:h-auto' : 'max-h-[44dvh] md:max-h-none'}
           `}
         >
@@ -199,8 +199,14 @@ export function OrganellePanel() {
             </div>
           </motion.div>
 
-          {/* Scrollable Body */}
-          <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4 text-sm leading-relaxed text-slate-300">
+          {/* Scrollable Body with smooth crossfade on organelle switch */}
+          <motion.div
+            key={organelle.id}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.2, ease: 'easeOut' }}
+            className="flex-1 space-y-5 overflow-y-auto px-5 py-4 text-sm leading-relaxed text-slate-300"
+          >
             {/* Key Functions */}
             <div className="border border-white/10 bg-black/50 p-3.5">
               <h3 className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-widest text-[#6699ff]">
@@ -313,7 +319,7 @@ export function OrganellePanel() {
                 </div>
               </div>
             )}
-          </div>
+          </motion.div>
 
           {/* Sequential Organelle Tour Footer */}
           {cellOrganelles.length > 1 && (

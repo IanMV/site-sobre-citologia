@@ -4,11 +4,14 @@ import {
   getFibrousTextureCanvas,
   getOrganicNoiseCanvas,
 } from '@/components/intro/scenes/canvasTextures';
+import { attachResponsiveCanvas } from '@/components/intro/scenes/useCanvasViewport';
 
 export interface CellColonySceneProps {
   active: boolean;
-  /** Normalized off-center focus point (0..1, 0..1) where the forensic scanner locks */
+  /** Normalized off-center focus point (0..1, 0..1) where the forensic scanner illuminates */
   focusPoint?: { x: number; y: number };
+  /** Normalized off-center target cell lock position (0..1, 0..1) */
+  targetPoint?: { x: number; y: number };
 }
 
 /**
@@ -33,11 +36,15 @@ interface ColonyCell {
   isTarget?: boolean;
 }
 
-function createDenseColonyCells(targetNx: number, targetNy: number): ColonyCell[] {
+function createDenseColonyCells(
+  targetNx: number,
+  targetNy: number,
+  isMobile: boolean,
+): ColonyCell[] {
   const cells: ColonyCell[] = [];
-  // Tight organic hex-jittered tissue sheet filling 100% of the screen with overlapping membranes
-  const cols = 8;
-  const rows = 6;
+  // Tight organic hex-jittered tissue sheet; sparser grid on mobile for smooth 60fps
+  const cols = isMobile ? 6 : 8;
+  const rows = isMobile ? 5 : 6;
   let idx = 0;
 
   for (let r = -1; r <= rows; r++) {
@@ -90,10 +97,11 @@ function drawFluorescentCell(
   noisePattern: CanvasPattern | null,
   fiberPattern: CanvasPattern | null,
   focusBoost: number,
+  isMobile: boolean,
 ) {
   const R = cell.baseRadius * scaleFactor;
   const wobble = cell.wobbleAmp * scaleFactor;
-  const steps = 46;
+  const steps = isMobile ? 28 : 42;
 
   ctx.save();
 
@@ -174,11 +182,12 @@ function drawFluorescentCell(
   ctx.fillStyle = halo;
   ctx.fill();
 
+  const fiberCount = isMobile ? 16 : COLONY_CONFIG.nucleusFibers;
   ctx.strokeStyle = `rgba(186, 230, 253, ${0.24 + boost * 0.24})`;
   ctx.lineWidth = 0.85;
   ctx.beginPath();
-  for (let f = 0; f < COLONY_CONFIG.nucleusFibers; f++) {
-    const a = (f / COLONY_CONFIG.nucleusFibers) * Math.PI * 2 + cell.phase;
+  for (let f = 0; f < fiberCount; f++) {
+    const a = (f / fiberCount) * Math.PI * 2 + cell.phase;
     const len = nucR * (1.24 + ((f * 13) % 5) * 0.08);
     ctx.moveTo(nucX + Math.cos(a) * nucR * 0.72, nucY + Math.sin(a) * nucR * 0.72);
     ctx.lineTo(nucX + Math.cos(a) * len, nucY + Math.sin(a) * len);
@@ -224,12 +233,18 @@ function drawFluorescentCell(
 export function CellColonyScene({
   active,
   focusPoint = { x: 0.38, y: 0.56 },
+  targetPoint = { x: 0.38, y: 0.56 },
 }: CellColonySceneProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const activeRef = useRef(active);
   activeRef.current = active;
   const focusRef = useRef(focusPoint);
   focusRef.current = focusPoint;
+  const wakeRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    wakeRef.current?.();
+  }, [active, focusPoint.x, focusPoint.y]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -239,30 +254,18 @@ export function CellColonyScene({
 
     const noisePattern = ctx.createPattern(getOrganicNoiseCanvas(), 'repeat');
     const fiberPattern = ctx.createPattern(getFibrousTextureCanvas(), 'repeat');
-    // Place the target cell at the off-center final lock position (38%, 56%)
-    const cells = createDenseColonyCells(0.38, 0.56);
 
-    const motes = Array.from({ length: 24 }, (_, i) => ({
+    const isInitiallyMobile = window.innerWidth < 768;
+    const cells = createDenseColonyCells(targetPoint.x, targetPoint.y, isInitiallyMobile);
+
+    const moteCount = isInitiallyMobile ? 14 : 24;
+    const motes = Array.from({ length: moteCount }, (_, i) => ({
       x: ((i * 59.3 + 13) % 100) / 100,
       y: ((i * 37.9 + 5) % 100) / 100,
       size: 2 + (i % 3) * 1.4,
       alpha: 0.16 + (i % 4) * 0.11,
       speed: 0.015 + (i % 4) * 0.008,
     }));
-
-    let width = 0;
-    let height = 0;
-
-    const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth < 768 ? 1.5 : 2);
-      width = window.innerWidth;
-      height = window.innerHeight;
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    };
-    resize();
-    window.addEventListener('resize', resize);
 
     let animId = 0;
     let lastTs = performance.now();
@@ -271,7 +274,20 @@ export function CellColonyScene({
     let smoothFx = focusRef.current.x;
     let smoothFy = focusRef.current.y;
 
+    const scheduleNext = () => {
+      if (!animId) {
+        lastTs = performance.now();
+        animId = requestAnimationFrame(render);
+      }
+    };
+
+    const viewport = attachResponsiveCanvas(canvas, ctx, scheduleNext);
+
     const render = (now: number) => {
+      animId = 0;
+      const { width, height, isMobile } = viewport.getState();
+      if (width === 0 || height === 0) return;
+
       const dt = Math.min((now - lastTs) / 1000, 0.05);
       lastTs = now;
 
@@ -281,8 +297,10 @@ export function CellColonyScene({
       if (!activeRef.current && speedFactor < 0.008) speedFactor = 0;
       clock += dt * COLONY_CONFIG.wobbleSpeed * speedFactor;
 
-      smoothFx += (focusRef.current.x - smoothFx) * Math.min(1, dt * 8);
-      smoothFy += (focusRef.current.y - smoothFy) * Math.min(1, dt * 8);
+      const dx = focusRef.current.x - smoothFx;
+      const dy = focusRef.current.y - smoothFy;
+      smoothFx += dx * Math.min(1, dt * 8);
+      smoothFy += dy * Math.min(1, dt * 8);
 
       ctx.fillStyle = COLONY_CONFIG.bgColor;
       ctx.fillRect(0, 0, width, height);
@@ -321,6 +339,7 @@ export function CellColonyScene({
           noisePattern,
           fiberPattern,
           focusBoost,
+          isMobile,
         );
       }
 
@@ -335,16 +354,25 @@ export function CellColonyScene({
         );
       }
 
-      animId = requestAnimationFrame(render);
+      const settled =
+        !activeRef.current &&
+        speedFactor === 0 &&
+        Math.abs(dx) < 0.001 &&
+        Math.abs(dy) < 0.001;
+      if (!settled) {
+        animId = requestAnimationFrame(render);
+      }
     };
 
-    animId = requestAnimationFrame(render);
+    wakeRef.current = scheduleNext;
+    scheduleNext();
 
     return () => {
-      cancelAnimationFrame(animId);
-      window.removeEventListener('resize', resize);
+      wakeRef.current = null;
+      if (animId) cancelAnimationFrame(animId);
+      viewport.cleanup();
     };
-  }, []);
+  }, [targetPoint.x, targetPoint.y]);
 
   return <canvas ref={canvasRef} className="block h-full w-full" />;
 }

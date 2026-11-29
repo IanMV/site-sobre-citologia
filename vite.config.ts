@@ -16,11 +16,7 @@ export default defineConfig({
           if (!id.includes('node_modules')) return;
           if (id.includes('/three/')) return 'three-core';
           if (id.includes('@react-three/')) return 'r3f-drei';
-          if (
-            id.includes('framer-motion') ||
-            id.includes('lucide-react') ||
-            id.includes('zustand')
-          ) {
+          if (id.includes('framer-motion') || id.includes('lucide-react')) {
             return 'motion-ui';
           }
         },

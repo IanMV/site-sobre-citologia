@@ -2,11 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   BookOpen,
-  Check,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  ChevronUp,
   Dna,
   Eye,
   Film,
@@ -15,15 +10,13 @@ import {
   Layers,
   List,
   Microscope,
-  Pause,
-  Play,
   RotateCcw,
-  Search,
-  X,
 } from 'lucide-react';
 import { CELL_METADATA, getOrganellesByCell, ORGANELLES } from '@/data/organelles';
 import { CELL_DIVISION } from '@/data/topics';
 import { useCellStore } from '@/store/useCellStore';
+import { OrganelleIndexModal } from '@/components/explorer/OrganelleIndexModal';
+import { DivisionControlsBar } from '@/components/explorer/DivisionControlsBar';
 import type { CellType } from '@/types/cytology';
 
 const CELL_TYPES: CellType[] = ['animal', 'plant', 'prokaryote'];
@@ -88,9 +81,6 @@ export function ControlsHUD({ onReplayIntro }: { onReplayIntro?: () => void }) {
   const [indexOpen, setIndexOpen] = useState(false);
   const [dossierMenuOpen, setDossierMenuOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [divisionNotesOpen, setDivisionNotesOpen] = useState(
-    () => typeof window === 'undefined' || window.innerHeight >= 720,
-  );
 
   useEffect(() => {
     if (viewMode !== 'division' || !isDivisionPlaying) return;
@@ -126,7 +116,6 @@ export function ControlsHUD({ onReplayIntro }: { onReplayIntro?: () => void }) {
     return [interphase, ...phases];
   }, [divisionType]);
 
-  const currentDivisionStep = divisionSteps[divisionPhaseIndex] ?? divisionSteps[0];
   const allCellOrganelles = useMemo(() => getOrganellesByCell(cellType), [cellType]);
   const inspectedInCell = useMemo(
     () =>
@@ -555,261 +544,42 @@ export function ControlsHUD({ onReplayIntro }: { onReplayIntro?: () => void }) {
         )}
       </AnimatePresence>
 
-      {/* Collapsible Organelle Evidence Index with smooth slide animation */}
-      <AnimatePresence>
-        {indexOpen && viewMode === 'specimen' && (
-          <motion.aside
-            key="evidence-index"
-            initial={{ opacity: 0, x: -24, y: 16 }}
-            animate={{ opacity: 1, x: 0, y: 0 }}
-            exit={{ opacity: 0, x: -24, y: 16 }}
-            transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-            className="reticle-box pointer-events-auto absolute inset-x-3 bottom-3 top-28 z-30 flex flex-col border border-white/20 bg-[#020306]/96 pb-[env(safe-area-inset-bottom)] shadow-2xl backdrop-blur-xl will-change-transform md:inset-x-auto md:left-3 md:top-24 md:w-72 lg:top-28"
-          >
-            <div className="border-b border-white/10 px-4 py-3">
-              <div className="flex items-center justify-between">
-                <div>
-                  <span className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest text-[#99ccff]">
-                    <FourPointStar className="h-2.5 w-2.5 text-white" />
-                    EVIDENCE INDEX
-                  </span>
-                  <h2 className="font-display text-sm font-bold uppercase text-white">
-                    {activeMeta.name}
-                  </h2>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setIndexOpen(false)}
-                  className="flex h-10 w-10 items-center justify-center text-slate-400 hover:bg-white/10 hover:text-white"
-                  aria-label="Fechar índice"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-              {/* Investigation Progress Bar */}
-              <div className="mt-2.5">
-                <div className="flex items-center justify-between font-mono text-[9px] uppercase tracking-widest text-slate-400">
-                  <span>ANALISADAS</span>
-                  <span className="text-[#99ccff]">
-                    {inspectedInCell} / {allCellOrganelles.length}
-                  </span>
-                </div>
-                <div className="mt-1 h-0.5 w-full bg-white/10">
-                  <div
-                    className="h-full bg-[#6699ff] transition-all duration-300"
-                    style={{
-                      width: `${
-                        allCellOrganelles.length > 0
-                          ? (inspectedInCell / allCellOrganelles.length) * 100
-                          : 0
-                      }%`,
-                    }}
-                  />
-                </div>
-              </div>
-            </div>
+      {/* Collapsible Organelle Evidence Index */}
+      <OrganelleIndexModal
+        open={indexOpen && viewMode === 'specimen'}
+        cellName={activeMeta.name}
+        organelles={organelles}
+        totalCount={allCellOrganelles.length}
+        inspectedCount={inspectedInCell}
+        selectedOrganelle={selectedOrganelle}
+        inspectedOrganelles={inspectedOrganelles}
+        query={query}
+        onQueryChange={setQuery}
+        onSelectOrganelle={selectOrganelle}
+        onClose={() => setIndexOpen(false)}
+      />
 
-            <div className="p-3">
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
-                <input
-                  type="text"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="FILTRAR ESTRUTURA..."
-                  className="min-h-[42px] w-full border border-white/15 bg-black/70 py-2 pl-8 pr-3 font-mono text-xs text-slate-100 placeholder:text-slate-600 focus:border-[#6699ff] focus:outline-none"
-                />
-              </div>
-            </div>
-
-            <ul className="flex-1 space-y-1 overflow-y-auto px-2 pb-3">
-              {organelles.map((org, idx) => {
-                const active = selectedOrganelle === org.id;
-                return (
-                  <li key={org.id}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        selectOrganelle(org.id);
-                        if (window.innerWidth < 768) {
-                          setIndexOpen(false);
-                        }
-                      }}
-                      className={`flex min-h-[46px] w-full items-center gap-2.5 border px-3 py-2 text-left transition-all ${
-                        active
-                          ? 'border-white bg-white/10 text-white'
-                          : 'border-transparent text-slate-300 hover:border-white/15 hover:bg-white/5'
-                      }`}
-                    >
-                      <span className="font-mono text-[10px] text-slate-500">
-                        {String(idx + 1).padStart(2, '0')}
-                      </span>
-                      <span
-                        className="h-2.5 w-2.5 shrink-0"
-                        style={{ backgroundColor: org.color }}
-                      />
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate font-mono text-xs font-semibold uppercase">
-                          {org.name}
-                        </div>
-                        <div className="truncate text-[11px] text-slate-400">
-                          {org.subtitle}
-                        </div>
-                      </div>
-                      {inspectedOrganelles.includes(org.id) && (
-                        <Check className="h-3.5 w-3.5 shrink-0 text-[#99ccff]" />
-                      )}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </motion.aside>
-        )}
-      </AnimatePresence>
-
-      {/* Bottom Interactive Cell Division Player with smooth entrance & phase transitions */}
-      <AnimatePresence>
-        {viewMode === 'division' && (
-          <motion.div
-            key="division-player"
-            initial={{ opacity: 0, y: 48 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 48 }}
-            transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-            className="pointer-events-none absolute inset-x-0 bottom-2 z-20 flex justify-center px-2.5 pb-[env(safe-area-inset-bottom)] sm:bottom-3 sm:px-3"
-          >
-            <div className="reticle-box pointer-events-auto w-full max-w-3xl border border-white/20 bg-[#020306]/94 p-3 shadow-2xl backdrop-blur-xl sm:p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2.5">
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={`${divisionType}-${divisionPhaseIndex}`}
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -6 }}
-                    transition={{ duration: 0.18 }}
-                    className="min-w-0 flex-1"
-                  >
-                    <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-[#99ccff]">
-                      <FourPointStar className="h-2.5 w-2.5 shrink-0 text-white" />
-                      <span>
-                        FASE {String(divisionPhaseIndex).padStart(2, '0')} /{' '}
-                        {String(divisionSteps.length - 1).padStart(2, '0')}
-                      </span>
-                    </div>
-                    <h2 className="mt-0.5 truncate font-display text-sm font-bold uppercase text-white sm:text-lg">
-                      {currentDivisionStep.title}
-                    </h2>
-                  </motion.div>
-                </AnimatePresence>
-
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDivisionPlaying(false);
-                      prevDivisionPhase();
-                    }}
-                    className="flex min-h-[42px] min-w-[42px] items-center justify-center gap-1 border border-white/20 bg-white/5 px-2.5 font-mono text-[11px] uppercase text-slate-200 transition-colors hover:border-white hover:text-white active:bg-white/15"
-                    title="Reverter para fase anterior"
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                    <span className="hidden sm:inline">Reverter</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={toggleDivisionPlaying}
-                    className={`flex min-h-[42px] items-center justify-center gap-1.5 border px-3 font-mono text-[11px] font-semibold uppercase transition-colors ${
-                      isDivisionPlaying
-                        ? 'border-white bg-white text-black'
-                        : 'border-[#6699ff] bg-[#3b82f6]/20 text-[#99ccff] hover:bg-[#3b82f6]/35'
-                    }`}
-                  >
-                    {isDivisionPlaying ? (
-                      <>
-                        <Pause className="h-4 w-4" />
-                        <span>Pausar</span>
-                      </>
-                    ) : (
-                      <>
-                        <Play className="h-4 w-4" />
-                        <span>Animar</span>
-                      </>
-                    )}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDivisionPlaying(false);
-                      nextDivisionPhase();
-                    }}
-                    className="flex min-h-[42px] min-w-[42px] items-center justify-center gap-1 border border-white/20 bg-white/5 px-2.5 font-mono text-[11px] uppercase text-slate-200 transition-colors hover:border-white hover:text-white active:bg-white/15"
-                    title="Avançar para próxima fase"
-                  >
-                    <span className="hidden sm:inline">Avançar</span>
-                    <ChevronRight className="h-4 w-4" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setDivisionNotesOpen((v) => !v)}
-                    className="flex min-h-[42px] min-w-[42px] items-center justify-center border border-white/15 text-slate-400 hover:text-white"
-                    aria-label="Alternar notas da fase"
-                  >
-                    {divisionNotesOpen ? (
-                      <ChevronDown className="h-4 w-4" />
-                    ) : (
-                      <ChevronUp className="h-4 w-4" />
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              <div className="mt-2.5 flex snap-x gap-1 overflow-x-auto pb-1">
-                {divisionSteps.map((step, idx) => {
-                  const active = idx === divisionPhaseIndex;
-                  return (
-                    <button
-                      key={step.title}
-                      type="button"
-                      onClick={() => {
-                        setDivisionPlaying(false);
-                        setDivisionPhaseIndex(idx);
-                      }}
-                      className={`min-h-[34px] shrink-0 snap-start border px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider transition-all ${
-                        active
-                          ? 'border-white bg-white font-bold text-black'
-                          : idx < divisionPhaseIndex
-                            ? 'border-[#6699ff]/50 bg-[#3b82f6]/20 text-[#99ccff]'
-                            : 'border-white/10 bg-black/50 text-slate-400 hover:border-white/35 hover:text-white'
-                      }`}
-                    >
-                      {String(idx).padStart(2, '0')} {step.title}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <AnimatePresence initial={false}>
-                {divisionNotesOpen && (
-                  <motion.p
-                    key={`note-${divisionType}-${divisionPhaseIndex}`}
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    exit={{ opacity: 0, height: 0 }}
-                    transition={{ duration: 0.2 }}
-                    className="mt-2 overflow-hidden border-t border-white/10 pt-2 text-xs leading-relaxed text-slate-300"
-                  >
-                    {currentDivisionStep.description}
-                  </motion.p>
-                )}
-              </AnimatePresence>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Bottom Interactive Cell Division Player */}
+      <DivisionControlsBar
+        visible={viewMode === 'division'}
+        divisionType={divisionType}
+        divisionPhaseIndex={divisionPhaseIndex}
+        divisionSteps={divisionSteps}
+        isDivisionPlaying={isDivisionPlaying}
+        onPrevPhase={() => {
+          setDivisionPlaying(false);
+          prevDivisionPhase();
+        }}
+        onNextPhase={() => {
+          setDivisionPlaying(false);
+          nextDivisionPhase();
+        }}
+        onTogglePlaying={toggleDivisionPlaying}
+        onSelectPhase={(idx) => {
+          setDivisionPlaying(false);
+          setDivisionPhaseIndex(idx);
+        }}
+      />
 
       {/* Desktop Bottom Live Hover Readout / Gesture Hint */}
       {viewMode === 'specimen' && !selectedOrganelle && !activeDossier && (

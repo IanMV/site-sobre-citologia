@@ -3,40 +3,24 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { HammerheadSharkScene } from '@/components/intro/scenes/HammerheadSharkScene';
 import { SharkScalesScene } from '@/components/intro/scenes/SharkScalesScene';
 import { CellColonyScene } from '@/components/intro/scenes/CellColonyScene';
+import {
+  COLONY_LOCK_POS,
+  COLONY_SCAN_1,
+  COLONY_SCAN_2,
+  INTRO_TIMELINE,
+  MAG_STEPS,
+  SCALES_LOCK_POS,
+  SCALES_SCAN_1,
+  SCALES_SCAN_2,
+  SHARK_LOCK_POS,
+  STAGE_TELEMETRY,
+  type IntroStage,
+} from '@/components/intro/introConfig';
 import { useViewportProfile } from '@/hooks/useViewportProfile';
 
 interface SharkZoomIntroProps {
   onComplete: () => void;
 }
-
-type IntroStage =
-  | 'shark-swim'
-  | 'shark-lock'
-  | 'shark-blur'
-  | 'shark-expand'
-  | 'scales-scan-1'
-  | 'scales-scan-2'
-  | 'scales-lock'
-  | 'scales-blur'
-  | 'scales-expand'
-  | 'colony-scan-1'
-  | 'colony-scan-2'
-  | 'colony-lock'
-  | 'colony-blur'
-  | 'colony-expand'
-  | 'final-zoom';
-
-// Off-center forensic scanning & lock-on coordinates (never dead-center!)
-const SHARK_LOCK_POS = { x: 52, y: 42 };
-const SCALES_SCAN_1 = { x: 34, y: 58 };
-const SCALES_SCAN_2 = { x: 56, y: 62 };
-const SCALES_LOCK_POS = { x: 63, y: 38 };
-
-const COLONY_SCAN_1 = { x: 64, y: 40 };
-const COLONY_SCAN_2 = { x: 54, y: 66 };
-const COLONY_LOCK_POS = { x: 38, y: 56 };
-
-const MAG_STEPS = ['1X', '80X', '600X', '4000X'] as const;
 
 function ForensicScannerFrame({
   xPercent,
@@ -44,6 +28,7 @@ function ForensicScannerFrame({
   label,
   code,
   locked,
+  isMobile = false,
   blurCenter = false,
   expanded = false,
   revealing = false,
@@ -55,13 +40,16 @@ function ForensicScannerFrame({
   label: string;
   code: string;
   locked: boolean;
+  isMobile?: boolean;
   blurCenter?: boolean;
   expanded?: boolean;
   revealing?: boolean;
   sizePx?: number;
   enterDelay?: number;
 }) {
-  const blurPx = revealing ? 0 : expanded ? 28 : blurCenter ? 20 : 0;
+  const maxExpandBlur = isMobile ? 16 : 28;
+  const maxCenterBlur = isMobile ? 12 : 20;
+  const blurPx = revealing ? 0 : expanded ? maxExpandBlur : blurCenter ? maxCenterBlur : 0;
   const lensBrightness = revealing ? 1 : expanded ? 1.08 : blurCenter ? 1.16 : 1;
   const lensSaturate = revealing ? 1 : expanded ? 1.12 : blurCenter ? 1.22 : 1;
   const showChrome = !expanded && !revealing;
@@ -219,24 +207,6 @@ function ForensicScannerFrame({
   );
 }
 
-const STAGE_TELEMETRY: Record<IntroStage, { mag: string; target: string; stepIndex: number }> = {
-  'shark-swim': { mag: '1X', target: 'SPHYRNA MOKARRAN // ORGANISMO', stepIndex: 0 },
-  'shark-lock': { mag: '1X → 80X', target: 'ALVO TRAVADO // DERME DORSAL', stepIndex: 0 },
-  'shark-blur': { mag: '1X → 80X', target: 'DESFOCANDO ALVO // DERME DORSAL', stepIndex: 0 },
-  'shark-expand': { mag: '80X', target: 'AMPLIANDO AMOSTRA // ESCAMAS', stepIndex: 1 },
-  'scales-scan-1': { mag: '80X', target: 'VARRENDO ESCAMAS PLACOIDES...', stepIndex: 1 },
-  'scales-scan-2': { mag: '80X', target: 'SELECIONANDO DENTÍCULO...', stepIndex: 1 },
-  'scales-lock': { mag: '80X → 600X', target: 'ALVO TRAVADO // EPITÉLIO', stepIndex: 1 },
-  'scales-blur': { mag: '80X → 600X', target: 'DESFOCANDO ALVO // ESCAMA', stepIndex: 1 },
-  'scales-expand': { mag: '600X', target: 'AMPLIANDO AMOSTRA // EPITÉLIO', stepIndex: 2 },
-  'colony-scan-1': { mag: '600X', target: 'VARRENDO COLÔNIA CELULAR...', stepIndex: 2 },
-  'colony-scan-2': { mag: '600X', target: 'SELECIONANDO CÉLULA VIVA...', stepIndex: 2 },
-  'colony-lock': { mag: '600X → 4000X', target: 'ALVO TRAVADO // CÉLULA INDIVIDUAL', stepIndex: 2 },
-  'colony-blur': { mag: '600X → 4000X', target: 'DESFOCANDO ALVO // CÉLULA', stepIndex: 2 },
-  'colony-expand': { mag: '4000X', target: 'AMPLIANDO AMOSTRA // CÉLULA 3D', stepIndex: 3 },
-  'final-zoom': { mag: '4000X', target: 'FOCANDO MODELO 3D // CÉLULA ANIMAL', stepIndex: 3 },
-};
-
 export function SharkZoomIntro({ onComplete }: SharkZoomIntroProps) {
   const { isMobile, reducedMotion } = useViewportProfile();
   const [stage, setStage] = useState<IntroStage>('shark-swim');
@@ -247,23 +217,18 @@ export function SharkZoomIntro({ onComplete }: SharkZoomIntroProps) {
       return () => window.clearTimeout(quick);
     }
 
-    const timers: number[] = [
-      window.setTimeout(() => setStage('shark-lock'), 2000),
-      window.setTimeout(() => setStage('shark-blur'), 2600),
-      window.setTimeout(() => setStage('shark-expand'), 3020),
-      window.setTimeout(() => setStage('scales-scan-1'), 3600),
-      window.setTimeout(() => setStage('scales-scan-2'), 4600),
-      window.setTimeout(() => setStage('scales-lock'), 5250),
-      window.setTimeout(() => setStage('scales-blur'), 5850),
-      window.setTimeout(() => setStage('scales-expand'), 6270),
-      window.setTimeout(() => setStage('colony-scan-1'), 6850),
-      window.setTimeout(() => setStage('colony-scan-2'), 7850),
-      window.setTimeout(() => setStage('colony-lock'), 8500),
-      window.setTimeout(() => setStage('colony-blur'), 9100),
-      window.setTimeout(() => setStage('colony-expand'), 9520),
-      window.setTimeout(() => setStage('final-zoom'), 10100),
-      window.setTimeout(() => onComplete(), 11080),
-    ];
+    const timers: number[] = [];
+    let elapsed = 0;
+
+    for (let i = 0; i < INTRO_TIMELINE.length; i++) {
+      elapsed += INTRO_TIMELINE[i].durationMs;
+      const nextStep = INTRO_TIMELINE[i + 1];
+      if (nextStep) {
+        timers.push(window.setTimeout(() => setStage(nextStep.stage), elapsed));
+      } else {
+        timers.push(window.setTimeout(() => onComplete(), elapsed));
+      }
+    }
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' || e.key === ' ') {
@@ -437,7 +402,7 @@ export function SharkZoomIntro({ onComplete }: SharkZoomIntroProps) {
             initial={{
               opacity: 0,
               scale: 1.09,
-              filter: 'blur(26px) brightness(1.22) contrast(1.06)',
+              filter: `blur(${isMobile ? 14 : 26}px) brightness(1.22) contrast(1.06)`,
             }}
             animate={{
               opacity: 1,
@@ -476,7 +441,7 @@ export function SharkZoomIntro({ onComplete }: SharkZoomIntroProps) {
             initial={{
               opacity: 0,
               scale: 1.09,
-              filter: 'blur(26px) brightness(1.22) contrast(1.06)',
+              filter: `blur(${isMobile ? 14 : 26}px) brightness(1.22) contrast(1.06)`,
             }}
             animate={{
               opacity: 1,
@@ -501,6 +466,7 @@ export function SharkZoomIntro({ onComplete }: SharkZoomIntroProps) {
             <CellColonyScene
               active={stage === 'colony-scan-1' || stage === 'colony-scan-2'}
               focusPoint={{ x: activeColonyPos.x / 100, y: activeColonyPos.y / 100 }}
+              targetPoint={{ x: COLONY_LOCK_POS.x / 100, y: COLONY_LOCK_POS.y / 100 }}
             />
           </motion.div>
         )}
@@ -534,6 +500,7 @@ export function SharkZoomIntro({ onComplete }: SharkZoomIntroProps) {
             code="#99CCFF // DERME"
             label="ESCAMAS PLACOIDES"
             locked
+            isMobile={isMobile}
             blurCenter={stage === 'shark-blur' || stage === 'shark-expand'}
             expanded={stage === 'shark-expand'}
             sizePx={isMobile ? 112 : 144}
@@ -550,6 +517,7 @@ export function SharkZoomIntro({ onComplete }: SharkZoomIntroProps) {
             code="#6699FF // EPITÉLIO"
             label="COLÔNIA CELULAR"
             locked={isScalesLocked}
+            isMobile={isMobile}
             blurCenter={stage === 'scales-blur' || stage === 'scales-expand'}
             expanded={stage === 'scales-expand'}
             sizePx={isMobile ? 128 : 160}
@@ -567,6 +535,7 @@ export function SharkZoomIntro({ onComplete }: SharkZoomIntroProps) {
             code="#FFFFFF // 4000X"
             label="CÉLULA ANIMAL 3D"
             locked={isColonyLocked || isFinalReveal}
+            isMobile={isMobile}
             blurCenter={stage === 'colony-blur' || stage === 'colony-expand'}
             expanded={stage === 'colony-expand'}
             revealing={isFinalReveal}

@@ -36,7 +36,7 @@ export function DossierDrawer() {
           animate={{ opacity: 1, x: 0, y: 0 }}
           exit={isMobile ? { opacity: 0, y: 70 } : { opacity: 0, x: 24 }}
           transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-          className="reticle-box pointer-events-auto absolute inset-x-0 bottom-0 top-24 z-30 flex flex-col border-t border-white/20 bg-[#020306]/96 pb-[env(safe-area-inset-bottom)] shadow-2xl backdrop-blur-xl will-change-transform md:inset-x-auto md:bottom-4 md:right-4 md:top-20 md:w-[520px] md:border md:pb-0"
+          className="reticle-box pointer-events-auto absolute inset-x-0 bottom-0 top-24 z-30 flex flex-col border-t border-white/20 bg-[#020306]/96 pb-[env(safe-area-inset-bottom)] shadow-2xl backdrop-blur-md will-change-transform md:inset-x-auto md:bottom-4 md:right-4 md:top-20 md:w-[520px] md:border md:pb-0 md:backdrop-blur-xl"
         >
           {/* Swipeable Header */}
           <motion.div

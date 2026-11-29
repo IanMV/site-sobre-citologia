@@ -3,6 +3,7 @@ import {
   getFibrousTextureCanvas,
   getOrganicNoiseCanvas,
 } from '@/components/intro/scenes/canvasTextures';
+import { attachResponsiveCanvas } from '@/components/intro/scenes/useCanvasViewport';
 
 export interface SharkScalesSceneProps {
   active: boolean;
@@ -22,6 +23,18 @@ const SCALES_CONFIG = {
   shimmerSpeed: 1.35,
 };
 
+function traceScalePath(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  ctx.beginPath();
+  ctx.moveTo(0, -h * 0.5);
+  ctx.bezierCurveTo(w * 0.44, -h * 0.2, w * 0.54, h * 0.14, w * 0.36, h * 0.36);
+  ctx.lineTo(w * 0.16, h * 0.27);
+  ctx.lineTo(0, h * 0.55);
+  ctx.lineTo(-w * 0.16, h * 0.27);
+  ctx.lineTo(-w * 0.36, h * 0.36);
+  ctx.bezierCurveTo(-w * 0.54, h * 0.14, -w * 0.44, -h * 0.2, 0, -h * 0.5);
+  ctx.closePath();
+}
+
 function drawPlacoidScale(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -33,20 +46,16 @@ function drawPlacoidScale(
   ctx.save();
   ctx.translate(x, y);
 
-  // Deep ambient occlusion shadow beneath interlocking denticle
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.94)';
-  ctx.shadowBlur = 13;
-  ctx.shadowOffsetY = 6;
+  // Fast ambient occlusion shadow without expensive per-shape ctx.shadowBlur (60fps on mobile)
+  ctx.save();
+  ctx.translate(0, 6);
+  ctx.scale(1.04, 1.04);
+  traceScalePath(ctx, w, h);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+  ctx.fill();
+  ctx.restore();
 
-  ctx.beginPath();
-  ctx.moveTo(0, -h * 0.5);
-  ctx.bezierCurveTo(w * 0.44, -h * 0.2, w * 0.54, h * 0.14, w * 0.36, h * 0.36);
-  ctx.lineTo(w * 0.16, h * 0.27);
-  ctx.lineTo(0, h * 0.55);
-  ctx.lineTo(-w * 0.16, h * 0.27);
-  ctx.lineTo(-w * 0.36, h * 0.36);
-  ctx.bezierCurveTo(-w * 0.54, h * 0.14, -w * 0.44, -h * 0.2, 0, -h * 0.5);
-  ctx.closePath();
+  traceScalePath(ctx, w, h);
 
   const grad = ctx.createLinearGradient(-w * 0.35, -h * 0.5, w * 0.38, h * 0.55);
   const hi = Math.round(118 + lightBoost * 112);
@@ -58,10 +67,6 @@ function drawPlacoidScale(
 
   ctx.fillStyle = grad;
   ctx.fill();
-
-  ctx.shadowColor = 'transparent';
-  ctx.shadowBlur = 0;
-  ctx.shadowOffsetY = 0;
 
   // 5 sculpted hydrodynamic ridges (1 central keel + 2 mid + 2 outer flutes with groove shadows)
   ctx.lineCap = 'round';
@@ -111,6 +116,11 @@ export function SharkScalesScene({
   activeRef.current = active;
   const focusRef = useRef(focusPoint);
   focusRef.current = focusPoint;
+  const wakeRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    wakeRef.current?.();
+  }, [active, focusPoint.x, focusPoint.y]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -121,26 +131,26 @@ export function SharkScalesScene({
     const noisePattern = ctx.createPattern(getOrganicNoiseCanvas(), 'repeat');
     const fiberPattern = ctx.createPattern(getFibrousTextureCanvas(), 'repeat');
 
-    let width = 0;
-    let height = 0;
-    const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth < 768 ? 1.5 : 2);
-      width = window.innerWidth;
-      height = window.innerHeight;
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    };
-    resize();
-    window.addEventListener('resize', resize);
-
     let animId = 0;
     let lastTs = performance.now();
     let shimmerTime = 0;
     let smoothFx = focusRef.current.x;
     let smoothFy = focusRef.current.y;
 
+    const scheduleNext = () => {
+      if (!animId) {
+        lastTs = performance.now();
+        animId = requestAnimationFrame(render);
+      }
+    };
+
+    const viewport = attachResponsiveCanvas(canvas, ctx, scheduleNext);
+
     const render = (now: number) => {
+      animId = 0;
+      const { width, height, isMobile } = viewport.getState();
+      if (width === 0 || height === 0) return;
+
       const dt = Math.min((now - lastTs) / 1000, 0.05);
       lastTs = now;
       if (activeRef.current) {
@@ -148,36 +158,35 @@ export function SharkScalesScene({
       }
 
       // Smoothly follow the scanning reticle spotlight
-      smoothFx += (focusRef.current.x - smoothFx) * Math.min(1, dt * 8);
-      smoothFy += (focusRef.current.y - smoothFy) * Math.min(1, dt * 8);
+      const dx = focusRef.current.x - smoothFx;
+      const dy = focusRef.current.y - smoothFy;
+      smoothFx += dx * Math.min(1, dt * 8);
+      smoothFy += dy * Math.min(1, dt * 8);
 
       ctx.fillStyle = SCALES_CONFIG.bgColor;
       ctx.fillRect(0, 0, width, height);
 
-      const cols = Math.ceil(width / SCALES_CONFIG.colSpacing) + 2;
-      const rows = Math.ceil(height / SCALES_CONFIG.rowSpacing) + 2;
+      const colSpacing = isMobile ? 84 : SCALES_CONFIG.colSpacing;
+      const rowSpacing = isMobile ? 62 : SCALES_CONFIG.rowSpacing;
+      const scaleW = isMobile ? 86 : SCALES_CONFIG.scaleWidth;
+      const scaleH = isMobile ? 94 : SCALES_CONFIG.scaleHeight;
+
+      const cols = Math.ceil(width / colSpacing) + 2;
+      const rows = Math.ceil(height / rowSpacing) + 2;
       const fx = width * smoothFx;
       const fy = height * smoothFy;
       const maxDist = Math.hypot(width, height) * 0.65;
 
       for (let r = -1; r < rows; r++) {
         for (let c = -1; c < cols; c++) {
-          const x =
-            c * SCALES_CONFIG.colSpacing + (r % 2 === 0 ? 0 : SCALES_CONFIG.colSpacing * 0.5);
-          const y = r * SCALES_CONFIG.rowSpacing;
+          const x = c * colSpacing + (r % 2 === 0 ? 0 : colSpacing * 0.5);
+          const y = r * rowSpacing;
 
           const dist = Math.hypot(x - fx, y - fy) / maxDist;
           const sheen = 0.5 + 0.5 * Math.sin(shimmerTime + x * 0.009 - y * 0.007);
           const lightBoost = Math.max(0, (1 - dist * 1.15) * (0.48 + sheen * 0.52));
 
-          drawPlacoidScale(
-            ctx,
-            x,
-            y,
-            SCALES_CONFIG.scaleWidth,
-            SCALES_CONFIG.scaleHeight,
-            lightBoost,
-          );
+          drawPlacoidScale(ctx, x, y, scaleW, scaleH, lightBoost);
         }
       }
 
@@ -199,14 +208,20 @@ export function SharkScalesScene({
       ctx.fillStyle = vig;
       ctx.fillRect(0, 0, width, height);
 
-      animId = requestAnimationFrame(render);
+      // Pause rAF when frozen and spotlight has converged to save mobile CPU/GPU
+      const spotlightSettled = Math.abs(dx) < 0.001 && Math.abs(dy) < 0.001;
+      if (activeRef.current || !spotlightSettled) {
+        animId = requestAnimationFrame(render);
+      }
     };
 
-    animId = requestAnimationFrame(render);
+    wakeRef.current = scheduleNext;
+    scheduleNext();
 
     return () => {
-      cancelAnimationFrame(animId);
-      window.removeEventListener('resize', resize);
+      wakeRef.current = null;
+      if (animId) cancelAnimationFrame(animId);
+      viewport.cleanup();
     };
   }, []);
 
