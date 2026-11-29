@@ -20,6 +20,7 @@ import { useViewportProfile } from '@/hooks/useViewportProfile';
 
 interface SharkZoomIntroProps {
   onComplete: () => void;
+  onPrepare3D?: () => void;
 }
 
 function ForensicScannerFrame({
@@ -207,9 +208,15 @@ function ForensicScannerFrame({
   );
 }
 
-export function SharkZoomIntro({ onComplete }: SharkZoomIntroProps) {
+export function SharkZoomIntro({ onComplete, onPrepare3D }: SharkZoomIntroProps) {
   const { isMobile, reducedMotion } = useViewportProfile();
   const [stage, setStage] = useState<IntroStage>('shark-swim');
+
+  useEffect(() => {
+    if (stage === 'colony-expand' || stage === 'final-zoom') {
+      onPrepare3D?.();
+    }
+  }, [stage, onPrepare3D]);
 
   useEffect(() => {
     if (reducedMotion) {

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { ContactShadows, Float, Html, OrbitControls } from '@react-three/drei';
+import { ContactShadows, Float, OrbitControls } from '@react-three/drei';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import * as THREE from 'three';
 import { CELL_METADATA, ORGANELLES } from '@/data/organelles';
@@ -28,17 +28,18 @@ const CellDivision3D = lazy(() =>
 );
 
 function Model3DFallback() {
+  const meshRef = useRef<THREE.Mesh>(null);
+  useFrame((_, delta) => {
+    if (meshRef.current) {
+      meshRef.current.rotation.y += delta * 1.4;
+      meshRef.current.rotation.x += delta * 0.6;
+    }
+  });
   return (
-    <Html center>
-      <div
-        role="status"
-        aria-live="polite"
-        className="pointer-events-none flex items-center gap-2.5 whitespace-nowrap border border-white/25 bg-[#020306]/90 px-3.5 py-2 font-mono text-[10px] uppercase tracking-widest text-[#99ccff] shadow-xl backdrop-blur-md"
-      >
-        <span className="h-2.5 w-2.5 animate-spin border border-white border-t-transparent" />
-        <span>Carregando modelo 3D...</span>
-      </div>
-    </Html>
+    <mesh ref={meshRef}>
+      <icosahedronGeometry args={[1.4, 1]} />
+      <meshBasicMaterial color="#6699ff" wireframe transparent opacity={0.45} />
+    </mesh>
   );
 }
 

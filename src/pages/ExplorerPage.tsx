@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { ControlsHUD } from '@/components/explorer/ControlsHUD';
 import { SharkZoomIntro } from '@/components/intro/SharkZoomIntro';
 import {
@@ -35,20 +35,23 @@ export function ExplorerPage() {
 
   useKeyboardShortcuts(introDone);
 
-  // Defer 3D chunk preload slightly so the first frame of the intro renders immediately on mobile,
-  // while still having the 3D scene ready before the intro finishes.
+  // Preload the 3D JS chunk silently in the background without mounting WebGL mid-intro.
+  // WebGL mounts only when the final full-screen blur covers the screen (onPrepare3D) or on Skip.
   useEffect(() => {
     const id = window.setTimeout(() => {
       void loadCellCanvas();
-      setMountCanvas(true);
-    }, 600);
+    }, 800);
     return () => window.clearTimeout(id);
   }, []);
 
-  const handleIntroComplete = () => {
+  const handlePrepare3D = useCallback(() => {
+    setMountCanvas(true);
+  }, []);
+
+  const handleIntroComplete = useCallback(() => {
     setMountCanvas(true);
     setIntroDone(true);
-  };
+  }, []);
 
   return (
     <main className="relative h-dvh w-screen overflow-hidden bg-[#020306]">
@@ -74,7 +77,12 @@ export function ExplorerPage() {
         </Suspense>
       )}
 
-      {!introDone && <SharkZoomIntro onComplete={handleIntroComplete} />}
+      {!introDone && (
+        <SharkZoomIntro
+          onPrepare3D={handlePrepare3D}
+          onComplete={handleIntroComplete}
+        />
+      )}
     </main>
   );
 }
