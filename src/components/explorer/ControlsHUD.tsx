@@ -53,11 +53,53 @@ function FourPointStar({ className = 'h-3 w-3' }: { className?: string }) {
   );
 }
 
+function DesktopHoverReadout() {
+  const hoveredOrganelle = useCellStore((s) => s.hoveredOrganelle);
+  const hoveredMeta = hoveredOrganelle ? ORGANELLES[hoveredOrganelle] : null;
+
+  return (
+    <div className="pointer-events-none absolute inset-x-0 bottom-4 z-10 hidden justify-center px-4 md:flex">
+      <AnimatePresence mode="wait">
+        {hoveredMeta ? (
+          <motion.div
+            key={hoveredMeta.id}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.14 }}
+            className="flex items-center gap-2 border border-white/40 bg-[#020306]/92 px-4 py-1.5 font-mono text-[10px] uppercase tracking-widest text-white shadow-xl backdrop-blur-md"
+          >
+            <span
+              className="h-2 w-2 shrink-0"
+              style={{ backgroundColor: hoveredMeta.color }}
+            />
+            <span>{hoveredMeta.name}</span>
+            <span className="text-slate-600">//</span>
+            <span className="text-[#99ccff]">CLIQUE PARA LAUDO</span>
+          </motion.div>
+        ) : (
+          <motion.div
+            key="idle-hint"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.14 }}
+            className="flex items-center gap-2 border border-white/15 bg-[#020306]/85 px-4 py-1.5 font-mono text-[10px] uppercase tracking-widest text-slate-300 backdrop-blur-md"
+          >
+            <FourPointStar className="h-2.5 w-2.5 text-[#99ccff]" />
+            <span>ARRASTE PARA GIRAR • ZOOM • CLIQUE NA ORGANELA</span>
+            <FourPointStar className="h-2.5 w-2.5 text-[#99ccff]" />
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
 export function ControlsHUD({ onReplayIntro }: { onReplayIntro?: () => void }) {
   const viewMode = useCellStore((s) => s.viewMode);
   const cellType = useCellStore((s) => s.cellType);
   const selectedOrganelle = useCellStore((s) => s.selectedOrganelle);
-  const hoveredOrganelle = useCellStore((s) => s.hoveredOrganelle);
   const inspectedOrganelles = useCellStore((s) => s.inspectedOrganelles);
   const cutawayMode = useCellStore((s) => s.cutawayMode);
   const divisionType = useCellStore((s) => s.divisionType);
@@ -124,7 +166,6 @@ export function ControlsHUD({ onReplayIntro }: { onReplayIntro?: () => void }) {
   );
   const activeMeta = CELL_METADATA[cellType];
   const taxonomy = TAXONOMY_META[cellType];
-  const hoveredMeta = hoveredOrganelle ? ORGANELLES[hoveredOrganelle] : null;
   const showMobileDock =
     viewMode === 'specimen' && !selectedOrganelle && !activeDossier && !indexOpen;
 
@@ -581,43 +622,9 @@ export function ControlsHUD({ onReplayIntro }: { onReplayIntro?: () => void }) {
         }}
       />
 
-      {/* Desktop Bottom Live Hover Readout / Gesture Hint */}
+      {/* Desktop Bottom Live Hover Readout / Gesture Hint (isolated subscription) */}
       {viewMode === 'specimen' && !selectedOrganelle && !activeDossier && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-4 z-10 hidden justify-center px-4 md:flex">
-          <AnimatePresence mode="wait">
-            {hoveredMeta ? (
-              <motion.div
-                key={hoveredMeta.id}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.14 }}
-                className="flex items-center gap-2 border border-white/40 bg-[#020306]/92 px-4 py-1.5 font-mono text-[10px] uppercase tracking-widest text-white shadow-xl backdrop-blur-md"
-              >
-                <span
-                  className="h-2 w-2 shrink-0"
-                  style={{ backgroundColor: hoveredMeta.color }}
-                />
-                <span>{hoveredMeta.name}</span>
-                <span className="text-slate-600">//</span>
-                <span className="text-[#99ccff]">CLIQUE PARA LAUDO</span>
-              </motion.div>
-            ) : (
-              <motion.div
-                key="idle-hint"
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.14 }}
-                className="flex items-center gap-2 border border-white/15 bg-[#020306]/85 px-4 py-1.5 font-mono text-[10px] uppercase tracking-widest text-slate-300 backdrop-blur-md"
-              >
-                <FourPointStar className="h-2.5 w-2.5 text-[#99ccff]" />
-                <span>ARRASTE PARA GIRAR • ZOOM • CLIQUE NA ORGANELA</span>
-                <FourPointStar className="h-2.5 w-2.5 text-[#99ccff]" />
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
+        <DesktopHoverReadout />
       )}
     </>
   );

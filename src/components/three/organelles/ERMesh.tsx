@@ -1,11 +1,12 @@
-import { useMemo } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 
-interface HighlightProps {
-  highlighted?: boolean;
-}
+const NO_RAYCAST = () => null;
 
-export function RoughERMesh({ highlighted = false }: HighlightProps) {
+export function RoughERMesh() {
+  const riboLargeRef = useRef<THREE.InstancedMesh>(null);
+  const riboSmallRef = useRef<THREE.InstancedMesh>(null);
+
   const { cisternaeGeos, bridges, ribosomeOffsets } = useMemo(() => {
     const geos: THREE.TubeGeometry[] = [];
     const bridgeGeos: THREE.TubeGeometry[] = [];
@@ -31,7 +32,6 @@ export function RoughERMesh({ highlighted = false }: HighlightProps) {
         const y = layer.y + Math.cos(t * Math.PI * 2) * 0.035;
         curvePts.push(new THREE.Vector3(x, y, z));
 
-        // Stud ribosomes cleanly on the outer membrane face
         if (i % 2 === 1) {
           pts.push([
             Math.cos(angle) * (r + 0.072),
@@ -41,9 +41,8 @@ export function RoughERMesh({ highlighted = false }: HighlightProps) {
         }
       }
       const curve = new THREE.CatmullRomCurve3(curvePts);
-      geos.push(new THREE.TubeGeometry(curve, 56, 0.068, 16, false));
+      geos.push(new THREE.TubeGeometry(curve, 40, 0.068, 12, false));
 
-      // Connect adjacent cisternae with rounded inter-cisternal bridges
       if (layerIdx < layers.length - 1) {
         const next = layers[layerIdx + 1];
         const midAngle = layerIdx % 2 === 0 ? -0.15 : 0.35;
@@ -64,62 +63,85 @@ export function RoughERMesh({ highlighted = false }: HighlightProps) {
             Math.sin(midAngle) * next.radius,
           ),
         ]);
-        bridgeGeos.push(new THREE.TubeGeometry(bCurve, 16, 0.04, 12, false));
+        bridgeGeos.push(new THREE.TubeGeometry(bCurve, 12, 0.04, 8, false));
       }
     });
 
     return { cisternaeGeos: geos, bridges: bridgeGeos, ribosomeOffsets: pts };
   }, []);
 
+  useEffect(() => {
+    return () => {
+      cisternaeGeos.forEach((g) => g.dispose());
+      bridges.forEach((g) => g.dispose());
+    };
+  }, [cisternaeGeos, bridges]);
+
+  useLayoutEffect(() => {
+    if (!riboLargeRef.current || !riboSmallRef.current) return;
+    const dummy = new THREE.Object3D();
+    ribosomeOffsets.forEach((pos, idx) => {
+      dummy.position.set(pos[0], pos[1], pos[2]);
+      dummy.updateMatrix();
+      riboLargeRef.current!.setMatrixAt(idx, dummy.matrix);
+
+      dummy.position.set(pos[0], pos[1] + 0.028, pos[2]);
+      dummy.updateMatrix();
+      riboSmallRef.current!.setMatrixAt(idx, dummy.matrix);
+    });
+    riboLargeRef.current.instanceMatrix.needsUpdate = true;
+    riboSmallRef.current.instanceMatrix.needsUpdate = true;
+  }, [ribosomeOffsets]);
+
   return (
     <group>
-      {/* Flattened Rounded Cisternae Sheets */}
       {cisternaeGeos.map((geo, idx) => (
         <mesh key={idx} geometry={geo} scale={[1, 1.45, 1]} castShadow>
-          <meshPhysicalMaterial
+          <meshStandardMaterial
             color="#0891b2"
             emissive="#06b6d4"
-            emissiveIntensity={highlighted ? 0.65 : 0.22}
+            emissiveIntensity={0.22}
             roughness={0.26}
-            clearcoat={0.35}
+            metalness={0.08}
           />
         </mesh>
       ))}
 
-      {/* Inter-cisternal connecting bridges */}
       {bridges.map((geo, idx) => (
-        <mesh key={idx} geometry={geo}>
-          <meshPhysicalMaterial
+        <mesh key={idx} geometry={geo} raycast={NO_RAYCAST}>
+          <meshStandardMaterial
             color="#0e7490"
             emissive="#06b6d4"
-            emissiveIntensity={highlighted ? 0.55 : 0.18}
+            emissiveIntensity={0.18}
             roughness={0.3}
           />
         </mesh>
       ))}
 
-      {/* Studded 2-Subunit Ribosomes */}
-      {ribosomeOffsets.map((pos, idx) => (
-        <group key={idx} position={pos}>
-          <mesh>
-            <sphereGeometry args={[0.032, 10, 10]} />
-            <meshStandardMaterial
-              color="#fda4af"
-              emissive="#fb7185"
-              emissiveIntensity={0.45}
-            />
-          </mesh>
-          <mesh position={[0, 0.028, 0]}>
-            <sphereGeometry args={[0.02, 8, 8]} />
-            <meshStandardMaterial color="#fecdd3" />
-          </mesh>
-        </group>
-      ))}
+      {/* Instanced 2-Subunit Ribosomes (64 meshes -> 2 draw calls!) */}
+      <instancedMesh
+        ref={riboLargeRef}
+        args={[undefined, undefined, ribosomeOffsets.length]}
+        raycast={NO_RAYCAST}
+      >
+        <sphereGeometry args={[0.032, 8, 8]} />
+        <meshStandardMaterial color="#fda4af" emissive="#fb7185" emissiveIntensity={0.45} />
+      </instancedMesh>
+      <instancedMesh
+        ref={riboSmallRef}
+        args={[undefined, undefined, ribosomeOffsets.length]}
+        raycast={NO_RAYCAST}
+      >
+        <sphereGeometry args={[0.02, 6, 6]} />
+        <meshStandardMaterial color="#fecdd3" />
+      </instancedMesh>
     </group>
   );
 }
 
-export function SmoothERMesh({ highlighted = false }: HighlightProps) {
+export function SmoothERMesh() {
+  const bulbsRef = useRef<THREE.InstancedMesh>(null);
+
   const { tubes, bulbs } = useMemo(() => {
     const defs = [
       [
@@ -151,9 +173,8 @@ export function SmoothERMesh({ highlighted = false }: HighlightProps) {
     ];
 
     const tubeGeos = defs.map(
-      (pts) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.058, 14, false),
+      (pts) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 28, 0.058, 10, false),
     );
-    // Rounded terminal caps at tube endpoints
     const terminalBulbs: [number, number, number][] = defs.flatMap((pts) => [
       [pts[0].x, pts[0].y, pts[0].z],
       [pts[pts.length - 1].x, pts[pts.length - 1].y, pts[pts.length - 1].z],
@@ -162,31 +183,49 @@ export function SmoothERMesh({ highlighted = false }: HighlightProps) {
     return { tubes: tubeGeos, bulbs: terminalBulbs };
   }, []);
 
+  useEffect(() => {
+    return () => {
+      tubes.forEach((g) => g.dispose());
+    };
+  }, [tubes]);
+
+  useLayoutEffect(() => {
+    if (!bulbsRef.current) return;
+    const dummy = new THREE.Object3D();
+    bulbs.forEach((pos, idx) => {
+      dummy.position.set(pos[0], pos[1], pos[2]);
+      dummy.updateMatrix();
+      bulbsRef.current!.setMatrixAt(idx, dummy.matrix);
+    });
+    bulbsRef.current.instanceMatrix.needsUpdate = true;
+  }, [bulbs]);
+
   return (
     <group>
       {tubes.map((geo, idx) => (
         <mesh key={idx} geometry={geo} castShadow>
-          <meshPhysicalMaterial
+          <meshStandardMaterial
             color="#14b8a6"
             emissive="#0d9488"
-            emissiveIntensity={highlighted ? 0.65 : 0.24}
+            emissiveIntensity={0.24}
             roughness={0.22}
-            clearcoat={0.4}
+            metalness={0.06}
           />
         </mesh>
       ))}
-      {bulbs.map((pos, idx) => (
-        <mesh key={idx} position={pos}>
-          <sphereGeometry args={[0.064, 14, 14]} />
-          <meshPhysicalMaterial
-            color="#2dd4bf"
-            emissive="#0d9488"
-            emissiveIntensity={highlighted ? 0.7 : 0.28}
-            roughness={0.22}
-            clearcoat={0.4}
-          />
-        </mesh>
-      ))}
+      <instancedMesh
+        ref={bulbsRef}
+        args={[undefined, undefined, bulbs.length]}
+        raycast={NO_RAYCAST}
+      >
+        <sphereGeometry args={[0.064, 10, 10]} />
+        <meshStandardMaterial
+          color="#2dd4bf"
+          emissive="#0d9488"
+          emissiveIntensity={0.28}
+          roughness={0.22}
+        />
+      </instancedMesh>
     </group>
   );
 }

@@ -1,13 +1,14 @@
-import { useMemo } from 'react';
+import { useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 
-interface HighlightProps {
-  highlighted?: boolean;
-}
+const NO_RAYCAST = () => null;
 
-export function NucleusMesh({ highlighted = false }: HighlightProps) {
+export function NucleusMesh() {
+  const poreRingsRef = useRef<THREE.InstancedMesh>(null);
+  const poreCentersRef = useRef<THREE.InstancedMesh>(null);
+
   const pores = useMemo(() => {
-    const items: { pos: [number, number, number]; quat: THREE.Quaternion }[] = [];
+    const items: { pos: THREE.Vector3; quat: THREE.Quaternion }[] = [];
     const count = 28;
     const up = new THREE.Vector3(0, 0, 1);
 
@@ -18,43 +19,62 @@ export function NucleusMesh({ highlighted = false }: HighlightProps) {
       const y = Math.cos(phi);
       const z = Math.sin(phi) * Math.sin(theta);
 
-      // Keep pores out of the open cutaway quadrant
       if (x > -0.05 && y > -0.05 && z > -0.05) continue;
 
       const normal = new THREE.Vector3(x, y, z).normalize();
       const quat = new THREE.Quaternion().setFromUnitVectors(up, normal);
       items.push({
-        pos: [x * 0.935, y * 0.935, z * 0.935],
+        pos: new THREE.Vector3(x * 0.935, y * 0.935, z * 0.935),
         quat,
       });
     }
     return items;
   }, []);
 
+  useLayoutEffect(() => {
+    if (!poreRingsRef.current || !poreCentersRef.current) return;
+    const dummy = new THREE.Object3D();
+    const offset = new THREE.Vector3();
+
+    pores.forEach((pore, idx) => {
+      dummy.position.copy(pore.pos);
+      dummy.quaternion.copy(pore.quat);
+      dummy.scale.setScalar(1);
+      dummy.updateMatrix();
+      poreRingsRef.current!.setMatrixAt(idx, dummy.matrix);
+
+      offset.set(0, 0, -0.005).applyQuaternion(pore.quat).add(pore.pos);
+      dummy.position.copy(offset);
+      dummy.updateMatrix();
+      poreCentersRef.current!.setMatrixAt(idx, dummy.matrix);
+    });
+
+    poreRingsRef.current.instanceMatrix.needsUpdate = true;
+    poreCentersRef.current.instanceMatrix.needsUpdate = true;
+  }, [pores]);
+
   return (
     <group>
-      {/* Outer Nuclear Membrane (high-res smooth cutaway) */}
+      {/* Outer Nuclear Membrane (captures click/hover raycasts cleanly) */}
       <mesh castShadow receiveShadow>
-        <sphereGeometry args={[0.93, 56, 44, Math.PI * 0.5, Math.PI * 1.5, 0, Math.PI]} />
-        <meshPhysicalMaterial
+        <sphereGeometry args={[0.93, 40, 32, Math.PI * 0.5, Math.PI * 1.5, 0, Math.PI]} />
+        <meshStandardMaterial
           color="#2563eb"
           emissive="#1e3a8a"
-          emissiveIntensity={highlighted ? 0.65 : 0.25}
+          emissiveIntensity={0.25}
           roughness={0.22}
           metalness={0.08}
-          clearcoat={0.35}
-          clearcoatRoughness={0.25}
           side={THREE.DoubleSide}
         />
       </mesh>
 
-      {/* Inner Nuclear Lamina Shell (creates visible double-membrane cutaway thickness) */}
-      <mesh>
-        <sphereGeometry args={[0.86, 48, 36, Math.PI * 0.5, Math.PI * 1.5, 0, Math.PI]} />
-        <meshPhysicalMaterial
+      {/* Inner Nuclear Lamina Shell */}
+      <mesh raycast={NO_RAYCAST}>
+        <sphereGeometry args={[0.86, 32, 24, Math.PI * 0.5, Math.PI * 1.5, 0, Math.PI]} />
+        <meshStandardMaterial
           color="#60a5fa"
           emissive="#1d4ed8"
-          emissiveIntensity={highlighted ? 0.45 : 0.18}
+          emissiveIntensity={0.18}
           roughness={0.35}
           transparent
           opacity={0.72}
@@ -62,10 +82,10 @@ export function NucleusMesh({ highlighted = false }: HighlightProps) {
         />
       </mesh>
 
-      {/* Nucleoplasm translucent volume */}
+      {/* Nucleoplasm translucent volume (also catches clicks inside cutaway quadrant) */}
       <mesh>
-        <sphereGeometry args={[0.83, 36, 28]} />
-        <meshPhysicalMaterial
+        <sphereGeometry args={[0.83, 24, 20]} />
+        <meshStandardMaterial
           color="#99ccff"
           transparent
           opacity={0.18}
@@ -76,18 +96,17 @@ export function NucleusMesh({ highlighted = false }: HighlightProps) {
 
       {/* Dense Nucleolus Core with Fibrillar Sub-centers */}
       <group position={[0.04, 0.04, 0.04]}>
-        <mesh>
-          <sphereGeometry args={[0.31, 36, 28]} />
-          <meshPhysicalMaterial
+        <mesh raycast={NO_RAYCAST}>
+          <sphereGeometry args={[0.31, 24, 20]} />
+          <meshStandardMaterial
             color="#e0f2fe"
             emissive="#6699ff"
-            emissiveIntensity={highlighted ? 0.95 : 0.52}
+            emissiveIntensity={0.52}
             roughness={0.22}
-            clearcoat={0.4}
           />
         </mesh>
-        <mesh position={[0.11, 0.08, 0.14]}>
-          <sphereGeometry args={[0.11, 18, 16]} />
+        <mesh position={[0.11, 0.08, 0.14]} raycast={NO_RAYCAST}>
+          <sphereGeometry args={[0.11, 14, 12]} />
           <meshStandardMaterial
             color="#ffffff"
             emissive="#93c5fd"
@@ -95,8 +114,8 @@ export function NucleusMesh({ highlighted = false }: HighlightProps) {
             roughness={0.25}
           />
         </mesh>
-        <mesh position={[-0.12, -0.09, 0.12]}>
-          <sphereGeometry args={[0.09, 18, 16]} />
+        <mesh position={[-0.12, -0.09, 0.12]} raycast={NO_RAYCAST}>
+          <sphereGeometry args={[0.09, 14, 12]} />
           <meshStandardMaterial
             color="#bfdbfe"
             emissive="#3b82f6"
@@ -107,17 +126,17 @@ export function NucleusMesh({ highlighted = false }: HighlightProps) {
       </group>
 
       {/* Intertwined Chromatin / DNA Filaments */}
-      <mesh rotation={[0.4, 0.8, 0.2]}>
-        <torusKnotGeometry args={[0.53, 0.028, 128, 12, 2, 3]} />
+      <mesh rotation={[0.4, 0.8, 0.2]} raycast={NO_RAYCAST}>
+        <torusKnotGeometry args={[0.53, 0.028, 84, 10, 2, 3]} />
         <meshStandardMaterial
           color="#dbeafe"
           emissive="#6699ff"
-          emissiveIntensity={highlighted ? 0.65 : 0.35}
+          emissiveIntensity={0.35}
           roughness={0.32}
         />
       </mesh>
-      <mesh rotation={[-0.6, 0.3, 0.9]}>
-        <torusKnotGeometry args={[0.62, 0.018, 110, 10, 3, 5]} />
+      <mesh rotation={[-0.6, 0.3, 0.9]} raycast={NO_RAYCAST}>
+        <torusKnotGeometry args={[0.62, 0.018, 72, 8, 3, 5]} />
         <meshStandardMaterial
           color="#93c5fd"
           emissive="#2563eb"
@@ -128,24 +147,28 @@ export function NucleusMesh({ highlighted = false }: HighlightProps) {
         />
       </mesh>
 
-      {/* Nuclear Pore Complexes (ringed channels oriented to surface normal) */}
-      {pores.map((pore, idx) => (
-        <group key={idx} position={pore.pos} quaternion={pore.quat}>
-          <mesh>
-            <torusGeometry args={[0.052, 0.016, 10, 16]} />
-            <meshStandardMaterial
-              color="#bfdbfe"
-              emissive="#3b82f6"
-              emissiveIntensity={0.3}
-              roughness={0.25}
-            />
-          </mesh>
-          <mesh position={[0, 0, -0.005]}>
-            <circleGeometry args={[0.036, 12]} />
-            <meshBasicMaterial color="#0b132b" />
-          </mesh>
-        </group>
-      ))}
+      {/* Instanced Nuclear Pore Complexes (44 meshes -> 2 draw calls!) */}
+      <instancedMesh
+        ref={poreRingsRef}
+        args={[undefined, undefined, pores.length]}
+        raycast={NO_RAYCAST}
+      >
+        <torusGeometry args={[0.052, 0.016, 8, 12]} />
+        <meshStandardMaterial
+          color="#bfdbfe"
+          emissive="#3b82f6"
+          emissiveIntensity={0.3}
+          roughness={0.25}
+        />
+      </instancedMesh>
+      <instancedMesh
+        ref={poreCentersRef}
+        args={[undefined, undefined, pores.length]}
+        raycast={NO_RAYCAST}
+      >
+        <circleGeometry args={[0.036, 10]} />
+        <meshBasicMaterial color="#0b132b" />
+      </instancedMesh>
     </group>
   );
 }

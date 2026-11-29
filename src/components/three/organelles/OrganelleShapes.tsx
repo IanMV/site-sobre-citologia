@@ -1,40 +1,63 @@
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 
-interface HighlightProps {
-  highlighted?: boolean;
-}
+const NO_RAYCAST = () => null;
 
-export function LysosomeMesh({ highlighted = false }: HighlightProps) {
-  const enzymes: { pos: [number, number, number]; r: number }[] = [
-    { pos: [0.08, 0.06, 0.05], r: 0.042 },
-    { pos: [-0.08, -0.05, 0.06], r: 0.036 },
-    { pos: [0.02, -0.09, -0.06], r: 0.038 },
-    { pos: [-0.06, 0.09, -0.05], r: 0.032 },
-    { pos: [0.1, -0.04, -0.04], r: 0.028 },
-    { pos: [0, 0.02, 0.11], r: 0.03 },
-  ];
+const LYSOSOME_ENZYMES: { pos: [number, number, number]; r: number }[] = [
+  { pos: [0.08, 0.06, 0.05], r: 0.042 },
+  { pos: [-0.08, -0.05, 0.06], r: 0.036 },
+  { pos: [0.02, -0.09, -0.06], r: 0.038 },
+  { pos: [-0.06, 0.09, -0.05], r: 0.032 },
+  { pos: [0.1, -0.04, -0.04], r: 0.028 },
+  { pos: [0, 0.02, 0.11], r: 0.03 },
+];
+
+const PEROXISOME_GRANULES: [number, number, number][] = [
+  [0.11, 0.06, 0.04],
+  [-0.1, -0.07, 0.06],
+  [0.04, -0.11, -0.05],
+  [-0.07, 0.09, -0.07],
+];
+
+const VACUOLE_BUBBLES: [number, number, number][] = [
+  [0.25, 0.18, 0.2],
+  [-0.3, -0.12, 0.25],
+  [0.12, -0.28, -0.18],
+  [-0.18, 0.26, -0.22],
+];
+
+export function LysosomeMesh() {
+  const enzymesRef = useRef<THREE.InstancedMesh>(null);
+
+  useLayoutEffect(() => {
+    if (!enzymesRef.current) return;
+    const dummy = new THREE.Object3D();
+    LYSOSOME_ENZYMES.forEach((e, idx) => {
+      dummy.position.set(e.pos[0], e.pos[1], e.pos[2]);
+      dummy.scale.setScalar(e.r);
+      dummy.updateMatrix();
+      enzymesRef.current!.setMatrixAt(idx, dummy.matrix);
+    });
+    enzymesRef.current.instanceMatrix.needsUpdate = true;
+  }, []);
 
   return (
     <group>
-      {/* Lipid Bilayer Membrane */}
       <mesh castShadow>
-        <sphereGeometry args={[0.25, 36, 32]} />
-        <meshPhysicalMaterial
+        <sphereGeometry args={[0.25, 28, 22]} />
+        <meshStandardMaterial
           color="#ec4899"
           emissive="#db2777"
-          emissiveIntensity={highlighted ? 0.68 : 0.28}
+          emissiveIntensity={0.28}
           roughness={0.18}
-          clearcoat={0.5}
           transparent
           opacity={0.62}
           depthWrite={false}
         />
       </mesh>
-      {/* Inner Acidic Lumen */}
-      <mesh>
-        <sphereGeometry args={[0.21, 24, 20]} />
+      <mesh raycast={NO_RAYCAST}>
+        <sphereGeometry args={[0.21, 18, 16]} />
         <meshStandardMaterial
           color="#f472b6"
           transparent
@@ -42,80 +65,96 @@ export function LysosomeMesh({ highlighted = false }: HighlightProps) {
           depthWrite={false}
         />
       </mesh>
-      {/* Hydrolytic Enzyme Complexes */}
-      {enzymes.map((e, idx) => (
-        <mesh key={idx} position={e.pos}>
-          <sphereGeometry args={[e.r, 14, 14]} />
-          <meshStandardMaterial
-            color="#fce7f3"
-            emissive="#f472b6"
-            emissiveIntensity={0.55}
-            roughness={0.25}
-          />
-        </mesh>
-      ))}
+      <instancedMesh
+        ref={enzymesRef}
+        args={[undefined, undefined, LYSOSOME_ENZYMES.length]}
+        raycast={NO_RAYCAST}
+      >
+        <sphereGeometry args={[1, 10, 10]} />
+        <meshStandardMaterial
+          color="#fce7f3"
+          emissive="#f472b6"
+          emissiveIntensity={0.55}
+          roughness={0.25}
+        />
+      </instancedMesh>
     </group>
   );
 }
 
-export function PeroxisomeMesh({ highlighted = false }: HighlightProps) {
+export function PeroxisomeMesh() {
+  const granulesRef = useRef<THREE.InstancedMesh>(null);
+
+  useLayoutEffect(() => {
+    if (!granulesRef.current) return;
+    const dummy = new THREE.Object3D();
+    PEROXISOME_GRANULES.forEach((pos, idx) => {
+      dummy.position.set(pos[0], pos[1], pos[2]);
+      dummy.updateMatrix();
+      granulesRef.current!.setMatrixAt(idx, dummy.matrix);
+    });
+    granulesRef.current.instanceMatrix.needsUpdate = true;
+  }, []);
+
   return (
     <group>
-      {/* Outer Membrane */}
       <mesh castShadow>
-        <sphereGeometry args={[0.22, 34, 28]} />
-        <meshPhysicalMaterial
+        <sphereGeometry args={[0.22, 26, 20]} />
+        <meshStandardMaterial
           color="#a855f7"
           emissive="#9333ea"
-          emissiveIntensity={highlighted ? 0.68 : 0.28}
+          emissiveIntensity={0.28}
           roughness={0.18}
-          clearcoat={0.48}
           transparent
           opacity={0.58}
           depthWrite={false}
         />
       </mesh>
-      {/* Characteristic Crystalline Urate-Oxidase Core */}
-      <mesh rotation={[0.5, 0.6, 0.2]} castShadow>
+      <mesh rotation={[0.5, 0.6, 0.2]} raycast={NO_RAYCAST}>
         <octahedronGeometry args={[0.105, 0]} />
-        <meshPhysicalMaterial
+        <meshStandardMaterial
           color="#f3e8ff"
           emissive="#c084fc"
-          emissiveIntensity={highlighted ? 0.85 : 0.52}
+          emissiveIntensity={0.52}
           roughness={0.15}
           metalness={0.15}
         />
       </mesh>
-      {/* Surrounding Catalase Enzyme Granules */}
-      {[
-        [0.11, 0.06, 0.04],
-        [-0.1, -0.07, 0.06],
-        [0.04, -0.11, -0.05],
-        [-0.07, 0.09, -0.07],
-      ].map((pos, idx) => (
-        <mesh key={idx} position={pos as [number, number, number]}>
-          <sphereGeometry args={[0.022, 10, 10]} />
-          <meshStandardMaterial color="#e9d5ff" emissive="#a855f7" emissiveIntensity={0.5} />
-        </mesh>
-      ))}
+      <instancedMesh
+        ref={granulesRef}
+        args={[undefined, undefined, PEROXISOME_GRANULES.length]}
+        raycast={NO_RAYCAST}
+      >
+        <sphereGeometry args={[0.022, 8, 8]} />
+        <meshStandardMaterial color="#e9d5ff" emissive="#a855f7" emissiveIntensity={0.5} />
+      </instancedMesh>
     </group>
   );
 }
 
-export function VacuoleMesh({
-  highlighted = false,
-  large = false,
-}: HighlightProps & { large?: boolean }) {
+export function VacuoleMesh({ large = false }: { large?: boolean }) {
+  const bubblesRef = useRef<THREE.InstancedMesh>(null);
   const scale: [number, number, number] = large ? [1.45, 1.05, 1.15] : [0.34, 0.3, 0.32];
+
+  useLayoutEffect(() => {
+    if (!bubblesRef.current) return;
+    const dummy = new THREE.Object3D();
+    VACUOLE_BUBBLES.forEach((pos, idx) => {
+      dummy.position.set(pos[0], pos[1], pos[2]);
+      dummy.updateMatrix();
+      bubblesRef.current!.setMatrixAt(idx, dummy.matrix);
+    });
+    bubblesRef.current.instanceMatrix.needsUpdate = true;
+  }, []);
+
   return (
     <group scale={scale}>
-      {/* Tonoplast Outer Membrane (optimized clearcoat translucency without extra transmission pass) */}
       <mesh castShadow>
-        <sphereGeometry args={[1, 44, 34]} />
+        <sphereGeometry args={[1, 32, 24]} />
         <meshPhysicalMaterial
           color="#22d3ee"
           emissive="#0891b2"
-          emissiveIntensity={highlighted ? 0.55 : 0.22}
+          emissiveIntensity={0.22}
           roughness={0.12}
           clearcoat={0.85}
           clearcoatRoughness={0.1}
@@ -126,9 +165,8 @@ export function VacuoleMesh({
           depthWrite={false}
         />
       </mesh>
-      {/* Inner Cell Sap Shimmer & Dissolved Solute Bubbles */}
-      <mesh>
-        <sphereGeometry args={[0.92, 32, 24]} />
+      <mesh raycast={NO_RAYCAST}>
+        <sphereGeometry args={[0.92, 22, 16]} />
         <meshStandardMaterial
           color="#a5f3fc"
           transparent
@@ -136,33 +174,19 @@ export function VacuoleMesh({
           depthWrite={false}
         />
       </mesh>
-      {[
-        [0.25, 0.18, 0.2],
-        [-0.3, -0.12, 0.25],
-        [0.12, -0.28, -0.18],
-        [-0.18, 0.26, -0.22],
-      ].map((pos, idx) => (
-        <mesh key={idx} position={pos as [number, number, number]}>
-          <sphereGeometry args={[0.065, 14, 14]} />
-          <meshPhysicalMaterial
-            color="#ecfeff"
-            transparent
-            opacity={0.45}
-            roughness={0.1}
-          />
-        </mesh>
-      ))}
+      <instancedMesh
+        ref={bubblesRef}
+        args={[undefined, undefined, VACUOLE_BUBBLES.length]}
+        raycast={NO_RAYCAST}
+      >
+        <sphereGeometry args={[0.065, 10, 10]} />
+        <meshStandardMaterial color="#ecfeff" transparent opacity={0.45} roughness={0.1} />
+      </instancedMesh>
     </group>
   );
 }
 
-/**
- * Two-subunit Ribosomes (large 60S + small 40S subunit) rendered via paired InstancedMeshes
- */
-export function RibosomesMesh({
-  highlighted = false,
-  positions,
-}: HighlightProps & { positions: [number, number, number][] }) {
+export function RibosomesMesh({ positions }: { positions: [number, number, number][] }) {
   const largeRef = useRef<THREE.InstancedMesh>(null);
   const smallRef = useRef<THREE.InstancedMesh>(null);
 
@@ -188,21 +212,24 @@ export function RibosomesMesh({
   return (
     <group>
       <instancedMesh ref={largeRef} args={[undefined, undefined, positions.length]}>
-        <sphereGeometry args={[0.056, 14, 14]} />
-        <meshPhysicalMaterial
+        <sphereGeometry args={[0.056, 10, 10]} />
+        <meshStandardMaterial
           color="#fb7185"
           emissive="#f43f5e"
-          emissiveIntensity={highlighted ? 0.9 : 0.35}
+          emissiveIntensity={0.35}
           roughness={0.26}
-          clearcoat={0.3}
         />
       </instancedMesh>
-      <instancedMesh ref={smallRef} args={[undefined, undefined, positions.length]}>
-        <sphereGeometry args={[0.05, 12, 12]} />
+      <instancedMesh
+        ref={smallRef}
+        args={[undefined, undefined, positions.length]}
+        raycast={NO_RAYCAST}
+      >
+        <sphereGeometry args={[0.05, 8, 8]} />
         <meshStandardMaterial
           color="#fecdd3"
           emissive="#fb7185"
-          emissiveIntensity={highlighted ? 0.8 : 0.28}
+          emissiveIntensity={0.28}
           roughness={0.3}
         />
       </instancedMesh>
@@ -210,23 +237,21 @@ export function RibosomesMesh({
   );
 }
 
-export function NucleoidMesh({ highlighted = false }: HighlightProps) {
+export function NucleoidMesh() {
   return (
     <group>
-      {/* Supercoiled Primary Circular Chromosome */}
       <mesh rotation={[0.3, 0.4, 0.1]} castShadow>
-        <torusKnotGeometry args={[0.62, 0.058, 160, 16, 3, 5]} />
-        <meshPhysicalMaterial
+        <torusKnotGeometry args={[0.62, 0.058, 100, 12, 3, 5]} />
+        <meshStandardMaterial
           color="#f59e0b"
           emissive="#d97706"
-          emissiveIntensity={highlighted ? 0.78 : 0.34}
+          emissiveIntensity={0.34}
           roughness={0.24}
-          clearcoat={0.35}
+          metalness={0.08}
         />
       </mesh>
-      {/* Complementary Intertwined DNA Loop */}
-      <mesh rotation={[-0.4, 0.9, 0.3]}>
-        <torusKnotGeometry args={[0.56, 0.028, 130, 12, 2, 7]} />
+      <mesh rotation={[-0.4, 0.9, 0.3]} raycast={NO_RAYCAST}>
+        <torusKnotGeometry args={[0.56, 0.028, 84, 10, 2, 7]} />
         <meshStandardMaterial
           color="#fef08a"
           emissive="#f59e0b"
@@ -238,7 +263,7 @@ export function NucleoidMesh({ highlighted = false }: HighlightProps) {
   );
 }
 
-export function PlasmidsMesh({ highlighted = false }: HighlightProps) {
+export function PlasmidsMesh() {
   const rings: { pos: [number, number, number]; rot: [number, number, number] }[] = [
     { pos: [0, 0, 0], rot: [0.6, 0.4, 0] },
     { pos: [0.35, -0.28, 0.2], rot: [1.1, -0.3, 0.5] },
@@ -250,17 +275,16 @@ export function PlasmidsMesh({ highlighted = false }: HighlightProps) {
       {rings.map((ring, idx) => (
         <group key={idx} position={ring.pos} rotation={ring.rot}>
           <mesh>
-            <torusGeometry args={[0.14, 0.024, 14, 32]} />
-            <meshPhysicalMaterial
+            <torusGeometry args={[0.14, 0.024, 10, 24]} />
+            <meshStandardMaterial
               color="#fb923c"
               emissive="#ea580c"
-              emissiveIntensity={highlighted ? 0.85 : 0.42}
+              emissiveIntensity={0.42}
               roughness={0.22}
-              clearcoat={0.4}
             />
           </mesh>
-          <mesh rotation={[0.18, 0.18, 0]}>
-            <torusGeometry args={[0.115, 0.012, 10, 28]} />
+          <mesh rotation={[0.18, 0.18, 0]} raycast={NO_RAYCAST}>
+            <torusGeometry args={[0.115, 0.012, 8, 20]} />
             <meshStandardMaterial color="#ffedd5" emissive="#fb923c" emissiveIntensity={0.5} />
           </mesh>
         </group>
@@ -269,20 +293,26 @@ export function PlasmidsMesh({ highlighted = false }: HighlightProps) {
   );
 }
 
-export function FlagellumMesh({ highlighted = false }: HighlightProps) {
+export function FlagellumMesh() {
   const rotorRef = useRef<THREE.Group>(null);
 
   const tubeGeo = useMemo(() => {
     const pts: THREE.Vector3[] = [];
-    for (let i = 0; i <= 36; i++) {
-      const t = i / 36;
+    for (let i = 0; i <= 32; i++) {
+      const t = i / 32;
       const x = 0.18 + t * 2.85;
       const y = Math.sin(t * Math.PI * 3.8) * 0.28 * Math.min(1, t * 2.2);
       const z = Math.cos(t * Math.PI * 3.8) * 0.22 * Math.min(1, t * 2.2);
       pts.push(new THREE.Vector3(x, y, z));
     }
-    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 88, 0.042, 14, false);
+    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 64, 0.042, 10, false);
   }, []);
+
+  useEffect(() => {
+    return () => {
+      tubeGeo.dispose();
+    };
+  }, [tubeGeo]);
 
   useFrame((state) => {
     if (!rotorRef.current) return;
@@ -291,30 +321,27 @@ export function FlagellumMesh({ highlighted = false }: HighlightProps) {
 
   return (
     <group>
-      {/* Basal Body Rotary Motor Rings anchored in the cell wall */}
       <mesh position={[0, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
-        <torusGeometry args={[0.13, 0.032, 12, 24]} />
-        <meshPhysicalMaterial
+        <torusGeometry args={[0.13, 0.032, 10, 20]} />
+        <meshStandardMaterial
           color="#6ee7b7"
           emissive="#10b981"
-          emissiveIntensity={highlighted ? 0.75 : 0.35}
+          emissiveIntensity={0.35}
           roughness={0.25}
         />
       </mesh>
-      <mesh position={[0.1, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
-        <torusGeometry args={[0.1, 0.026, 12, 24]} />
+      <mesh position={[0.1, 0, 0]} rotation={[0, Math.PI / 2, 0]} raycast={NO_RAYCAST}>
+        <torusGeometry args={[0.1, 0.026, 10, 20]} />
         <meshStandardMaterial color="#a7f3d0" roughness={0.25} />
       </mesh>
 
-      {/* Rotating Helical Filament */}
       <group ref={rotorRef}>
         <mesh geometry={tubeGeo}>
-          <meshPhysicalMaterial
+          <meshStandardMaterial
             color="#34d399"
             emissive="#10b981"
-            emissiveIntensity={highlighted ? 0.78 : 0.34}
+            emissiveIntensity={0.34}
             roughness={0.22}
-            clearcoat={0.4}
           />
         </mesh>
       </group>

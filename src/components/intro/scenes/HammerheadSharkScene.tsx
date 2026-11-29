@@ -375,29 +375,35 @@ export function HammerheadSharkScene({ swimming }: HammerheadSharkSceneProps) {
       }
       ctx.restore();
 
-      // 7. Sculpted Dorsal Fin with soft cast shadow
+      // 7. Sculpted Dorsal Fin with fast offset cast shadow (zero per-frame shadowBlur!)
       const dStart = spine[6];
       const dMid = spine[8];
       const dEnd = spine[11];
       const dRoll = Math.sin(swimTime * SHARK_CONFIG.swimFrequency - 2.1) * sharkLen * 0.02;
 
-      ctx.save();
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.88)';
-      ctx.shadowBlur = 14;
-      ctx.shadowOffsetX = 6;
-      ctx.shadowOffsetY = 6;
+      const traceDorsal = (ox: number, oy: number) => {
+        ctx.beginPath();
+        ctx.moveTo(dStart.x + ox, dStart.y + oy);
+        ctx.quadraticCurveTo(
+          dMid.x + sharkLen * 0.046 + dRoll + ox,
+          dMid.y + sharkLen * 0.02 + oy,
+          dEnd.x + sharkLen * 0.062 + dRoll + ox,
+          dEnd.y + sharkLen * 0.03 + oy,
+        );
+        ctx.quadraticCurveTo(
+          dMid.x + sharkLen * 0.008 + ox,
+          dMid.y + sharkLen * 0.032 + oy,
+          dEnd.x + ox,
+          dEnd.y + oy,
+        );
+        ctx.closePath();
+      };
 
-      ctx.beginPath();
-      ctx.moveTo(dStart.x, dStart.y);
-      ctx.quadraticCurveTo(
-        dMid.x + sharkLen * 0.046 + dRoll,
-        dMid.y + sharkLen * 0.02,
-        dEnd.x + sharkLen * 0.062 + dRoll,
-        dEnd.y + sharkLen * 0.03,
-      );
-      ctx.quadraticCurveTo(dMid.x + sharkLen * 0.008, dMid.y + sharkLen * 0.032, dEnd.x, dEnd.y);
-      ctx.closePath();
+      traceDorsal(6, 6);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+      ctx.fill();
 
+      traceDorsal(0, 0);
       const dGrad = ctx.createLinearGradient(
         dStart.x,
         dStart.y,
@@ -409,7 +415,6 @@ export function HammerheadSharkScene({ swimming }: HammerheadSharkSceneProps) {
       dGrad.addColorStop(1, '#020617');
       ctx.fillStyle = dGrad;
       ctx.fill();
-      ctx.restore();
 
       if (swimmingRef.current || speedFactor > 0) {
         animId = requestAnimationFrame(render);

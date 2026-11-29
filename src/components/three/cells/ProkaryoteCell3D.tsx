@@ -52,11 +52,7 @@ function BacterialPili() {
 }
 
 export function ProkaryoteCell3D() {
-  const selected = useCellStore((s) => s.selectedOrganelle);
-  const hovered = useCellStore((s) => s.hoveredOrganelle);
   const cutawayMode = useCellStore((s) => s.cutawayMode);
-
-  const isHighlighted = (id: string) => selected === id || hovered === id;
 
   const ribosomePositions = useMemo<[number, number, number][]>(
     () => [
@@ -102,7 +98,7 @@ export function ProkaryoteCell3D() {
           <meshPhysicalMaterial
             color="#d97706"
             emissive="#b45309"
-            emissiveIntensity={isHighlighted('parede-celular') ? 0.52 : 0.18}
+            emissiveIntensity={0.18}
             roughness={0.32}
             clearcoat={0.4}
             transparent
@@ -114,13 +110,12 @@ export function ProkaryoteCell3D() {
         <BacterialPili />
         {/* Rounded end caps */}
         <mesh position={[-1.7, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
-          <sphereGeometry args={[1.35, 28, 20, 0, Math.PI * 2, 0, Math.PI / 2]} />
-          <meshPhysicalMaterial
+          <sphereGeometry args={[1.35, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2]} />
+          <meshStandardMaterial
             color="#d97706"
             emissive="#b45309"
-            emissiveIntensity={isHighlighted('parede-celular') ? 0.52 : 0.18}
+            emissiveIntensity={0.18}
             roughness={0.32}
-            clearcoat={0.4}
             transparent
             opacity={cutawayMode ? 0.6 : 0.26}
             side={THREE.DoubleSide}
@@ -128,13 +123,12 @@ export function ProkaryoteCell3D() {
           />
         </mesh>
         <mesh position={[1.7, 0, 0]} rotation={[0, 0, -Math.PI / 2]}>
-          <sphereGeometry args={[1.35, 28, 20, 0, Math.PI * 2, 0, Math.PI / 2]} />
-          <meshPhysicalMaterial
+          <sphereGeometry args={[1.35, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2]} />
+          <meshStandardMaterial
             color="#d97706"
             emissive="#b45309"
-            emissiveIntensity={isHighlighted('parede-celular') ? 0.52 : 0.18}
+            emissiveIntensity={0.18}
             roughness={0.32}
-            clearcoat={0.4}
             transparent
             opacity={cutawayMode ? 0.6 : 0.26}
             side={THREE.DoubleSide}
@@ -155,17 +149,17 @@ export function ProkaryoteCell3D() {
               1.18,
               1.18,
               3.25,
-              32,
+              28,
               1,
               true,
               cutawayMode ? Math.PI * 0.2 : 0,
               cutawayMode ? Math.PI * 1.45 : Math.PI * 2,
             ]}
           />
-          <meshPhysicalMaterial
+          <meshStandardMaterial
             color="#38bdf8"
             emissive="#0284c7"
-            emissiveIntensity={isHighlighted('membrana-plasmatica') ? 0.45 : 0.14}
+            emissiveIntensity={0.14}
             roughness={0.25}
             transparent
             opacity={0.28}
@@ -184,7 +178,7 @@ export function ProkaryoteCell3D() {
           <meshStandardMaterial
             color="#0ea5e9"
             emissive="#0369a1"
-            emissiveIntensity={isHighlighted('citoplasma') ? 0.35 : 0.08}
+            emissiveIntensity={0.08}
             transparent
             opacity={0.18}
             side={THREE.DoubleSide}
@@ -199,7 +193,7 @@ export function ProkaryoteCell3D() {
         position={[-0.2, 0.1, 0]}
         labelOffset={[0, 0.95, 0]}
       >
-        <NucleoidMesh highlighted={isHighlighted('nucleoide')} />
+        <NucleoidMesh />
       </OrganelleWrapper>
 
       {/* Plasmids (extra DNA rings) */}
@@ -208,15 +202,12 @@ export function ProkaryoteCell3D() {
         position={[1.3, 0.25, 0.35]}
         labelOffset={[0, 0.55, 0]}
       >
-        <PlasmidsMesh highlighted={isHighlighted('plasmideos')} />
+        <PlasmidsMesh />
       </OrganelleWrapper>
 
       {/* Ribosomes (only organelle present in prokaryotes) */}
       <OrganelleWrapper id="ribossomos" disableHoverScale labelOffset={[0.8, 0.8, 0.5]}>
-        <RibosomesMesh
-          highlighted={isHighlighted('ribossomos')}
-          positions={ribosomePositions}
-        />
+        <RibosomesMesh positions={ribosomePositions} />
       </OrganelleWrapper>
 
       {/* Bacterial Flagellum */}
@@ -226,7 +217,7 @@ export function ProkaryoteCell3D() {
         labelOffset={[1.2, 0.55, 0]}
         disableHoverScale
       >
-        <FlagellumMesh highlighted={isHighlighted('flagelo')} />
+        <FlagellumMesh />
       </OrganelleWrapper>
     </group>
   );

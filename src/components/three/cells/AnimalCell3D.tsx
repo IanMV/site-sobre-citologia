@@ -15,11 +15,7 @@ import {
 import { useCellStore } from '@/store/useCellStore';
 
 export function AnimalCell3D() {
-  const selected = useCellStore((s) => s.selectedOrganelle);
-  const hovered = useCellStore((s) => s.hoveredOrganelle);
   const cutawayMode = useCellStore((s) => s.cutawayMode);
-
-  const isHighlighted = (id: string) => selected === id || hovered === id;
 
   const ribosomePositions = useMemo<[number, number, number][]>(
     () => [
@@ -69,7 +65,7 @@ export function AnimalCell3D() {
             <meshPhysicalMaterial
               color="#3b82f6"
               emissive="#1d4ed8"
-              emissiveIntensity={isHighlighted('membrana-plasmatica') ? 0.55 : 0.22}
+              emissiveIntensity={0.22}
               roughness={0.18}
               clearcoat={0.45}
               metalness={0.08}
@@ -81,21 +77,21 @@ export function AnimalCell3D() {
           </mesh>
 
           {/* Clean glowing phospholipid cross-section rim in cutaway mode */}
-          {cutawayMode && (
-            <mesh
-              position={[0, Math.cos(Math.PI * 0.42) * 2.85, 0]}
-              rotation={[Math.PI / 2, 0, 0]}
-            >
-              <torusGeometry args={[Math.sin(Math.PI * 0.42) * 2.85, 0.032, 12, 72]} />
-              <meshStandardMaterial
-                color="#99ccff"
-                emissive="#6699ff"
-                emissiveIntensity={isHighlighted('membrana-plasmatica') ? 0.9 : 0.45}
-                transparent
-                opacity={0.78}
-              />
-            </mesh>
-          )}
+          <mesh
+            visible={cutawayMode}
+            position={[0, Math.cos(Math.PI * 0.42) * 2.85, 0]}
+            rotation={[Math.PI / 2, 0, 0]}
+            raycast={() => null}
+          >
+            <torusGeometry args={[Math.sin(Math.PI * 0.42) * 2.85, 0.032, 10, 56]} />
+            <meshStandardMaterial
+              color="#99ccff"
+              emissive="#6699ff"
+              emissiveIntensity={0.45}
+              transparent
+              opacity={0.78}
+            />
+          </mesh>
         </group>
       </OrganelleWrapper>
 
@@ -103,12 +99,12 @@ export function AnimalCell3D() {
       <OrganelleWrapper id="citoplasma" disableHoverScale labelOffset={[0, -1.8, 2.2]}>
         <mesh position={[0, -0.55, 0]} rotation={[0.35, 0, 0]}>
           <sphereGeometry
-            args={[2.68, 36, 28, 0, Math.PI * 2, Math.PI * 0.52, Math.PI * 0.48]}
+            args={[2.68, 32, 24, 0, Math.PI * 2, Math.PI * 0.52, Math.PI * 0.48]}
           />
-          <meshPhysicalMaterial
+          <meshStandardMaterial
             color="#99ccff"
             emissive="#1e40af"
-            emissiveIntensity={isHighlighted('citoplasma') ? 0.4 : 0.14}
+            emissiveIntensity={0.14}
             roughness={0.35}
             transparent
             opacity={0.2}
@@ -120,7 +116,7 @@ export function AnimalCell3D() {
 
       {/* Nucleus (Center) */}
       <OrganelleWrapper id="nucleo" position={[0, 0.15, 0]} labelOffset={[0, 1.15, 0]}>
-        <NucleusMesh highlighted={isHighlighted('nucleo')} />
+        <NucleusMesh />
       </OrganelleWrapper>
 
       {/* Rough Endoplasmic Reticulum (Wrapping around nucleus) */}
@@ -130,7 +126,7 @@ export function AnimalCell3D() {
         rotation={[0, 2.25, 0]}
         labelOffset={[-1.35, 0.55, 0.3]}
       >
-        <RoughERMesh highlighted={isHighlighted('rer')} />
+        <RoughERMesh />
       </OrganelleWrapper>
 
       {/* Smooth Endoplasmic Reticulum */}
@@ -140,7 +136,7 @@ export function AnimalCell3D() {
         rotation={[0.2, 0.5, -0.1]}
         labelOffset={[0, 0.55, 0]}
       >
-        <SmoothERMesh highlighted={isHighlighted('rel')} />
+        <SmoothERMesh />
       </OrganelleWrapper>
 
       {/* Mitochondria (3 instances) */}
@@ -150,7 +146,7 @@ export function AnimalCell3D() {
         rotation={[0.3, -0.45, 0.25]}
         labelOffset={[0, 0.48, 0]}
       >
-        <MitochondriaMesh highlighted={isHighlighted('mitocondria')} />
+        <MitochondriaMesh />
       </OrganelleWrapper>
       <OrganelleWrapper
         id="mitocondria"
@@ -159,7 +155,7 @@ export function AnimalCell3D() {
         scale={0.88}
         showLabelAnchor={false}
       >
-        <MitochondriaMesh highlighted={isHighlighted('mitocondria')} />
+        <MitochondriaMesh />
       </OrganelleWrapper>
       <OrganelleWrapper
         id="mitocondria"
@@ -168,7 +164,7 @@ export function AnimalCell3D() {
         scale={0.82}
         showLabelAnchor={false}
       >
-        <MitochondriaMesh highlighted={isHighlighted('mitocondria')} />
+        <MitochondriaMesh />
       </OrganelleWrapper>
 
       {/* Golgi Apparatus */}
@@ -178,7 +174,7 @@ export function AnimalCell3D() {
         rotation={[0.35, -0.4, 0.15]}
         labelOffset={[0, 0.55, 0]}
       >
-        <GolgiMesh highlighted={isHighlighted('golgi')} />
+        <GolgiMesh />
       </OrganelleWrapper>
 
       {/* Centrioles */}
@@ -188,7 +184,7 @@ export function AnimalCell3D() {
         rotation={[0.2, 0.3, -0.2]}
         labelOffset={[0, 0.45, 0]}
       >
-        <CentriolesMesh highlighted={isHighlighted('centriolos')} />
+        <CentriolesMesh />
       </OrganelleWrapper>
 
       {/* Lysosomes (2 vesicles) */}
@@ -197,7 +193,7 @@ export function AnimalCell3D() {
         position={[-0.9, -0.85, 1.35]}
         labelOffset={[0, 0.42, 0]}
       >
-        <LysosomeMesh highlighted={isHighlighted('lisossomos')} />
+        <LysosomeMesh />
       </OrganelleWrapper>
       <OrganelleWrapper
         id="lisossomos"
@@ -205,7 +201,7 @@ export function AnimalCell3D() {
         scale={0.78}
         showLabelAnchor={false}
       >
-        <LysosomeMesh highlighted={isHighlighted('lisossomos')} />
+        <LysosomeMesh />
       </OrganelleWrapper>
 
       {/* Peroxisomes (2 vesicles) */}
@@ -214,7 +210,7 @@ export function AnimalCell3D() {
         position={[1.45, 0.75, 0.8]}
         labelOffset={[0, 0.38, 0]}
       >
-        <PeroxisomeMesh highlighted={isHighlighted('peroxissomos')} />
+        <PeroxisomeMesh />
       </OrganelleWrapper>
       <OrganelleWrapper
         id="peroxissomos"
@@ -222,7 +218,7 @@ export function AnimalCell3D() {
         scale={0.82}
         showLabelAnchor={false}
       >
-        <PeroxisomeMesh highlighted={isHighlighted('peroxissomos')} />
+        <PeroxisomeMesh />
       </OrganelleWrapper>
 
       {/* Small Animal Vacuole */}
@@ -231,7 +227,7 @@ export function AnimalCell3D() {
         position={[-1.4, 0.85, 0.35]}
         labelOffset={[0, 0.48, 0]}
       >
-        <VacuoleMesh highlighted={isHighlighted('vacuolos')} />
+        <VacuoleMesh />
       </OrganelleWrapper>
 
       {/* Free Ribosomes */}
@@ -240,10 +236,7 @@ export function AnimalCell3D() {
         disableHoverScale
         labelOffset={[0.3, 1.1, 1.3]}
       >
-        <RibosomesMesh
-          highlighted={isHighlighted('ribossomos')}
-          positions={ribosomePositions}
-        />
+        <RibosomesMesh positions={ribosomePositions} />
       </OrganelleWrapper>
     </group>
   );

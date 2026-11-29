@@ -14,19 +14,15 @@ export interface CellColonySceneProps {
   targetPoint?: { x: number; y: number };
 }
 
-/**
- * Editable parameters for the Tightly Packed Living Cell Colony
- * Dense overlapping translucent circular cells (7.jpg density + cold cobalt fluorescence)
- */
 const COLONY_CONFIG = {
   bgColor: '#020306',
   wobbleSpeed: 1.85,
   driftAmp: 9.5,
-  nucleusFibers: 34,
+  nucleusFibers: 30,
 };
 
 interface ColonyCell {
-  nx: number; // normalized viewport position (0..1)
+  nx: number;
   ny: number;
   baseRadius: number;
   phase: number;
@@ -42,7 +38,6 @@ function createDenseColonyCells(
   isMobile: boolean,
 ): ColonyCell[] {
   const cells: ColonyCell[] = [];
-  // Tight organic hex-jittered tissue sheet; sparser grid on mobile for smooth 60fps
   const cols = isMobile ? 6 : 8;
   const rows = isMobile ? 5 : 6;
   let idx = 0;
@@ -57,7 +52,6 @@ function createDenseColonyCells(
       const nx = baseX + jx;
       const ny = baseY + jy;
 
-      // Avoid covering the exact off-center target cell directly
       if (Math.hypot(nx - targetNx, ny - targetNy) < 0.095) continue;
 
       cells.push({
@@ -72,7 +66,6 @@ function createDenseColonyCells(
     }
   }
 
-  // Prominent off-center target cell placed precisely where the forensic block locks!
   cells.push({
     nx: targetNx,
     ny: targetNy,
@@ -87,6 +80,76 @@ function createDenseColonyCells(
   return cells;
 }
 
+/**
+ * Pre-renders the radiating fibrous nucleus sprite once onto an offscreen canvas,
+ * eliminating ~240 radial gradients and ~2,000 fiber strokes per frame!
+ */
+function createNucleusSprite(isTarget: boolean): HTMLCanvasElement {
+  const size = 144;
+  const off = document.createElement('canvas');
+  off.width = size;
+  off.height = size;
+  const sctx = off.getContext('2d')!;
+  const cx = size * 0.5;
+  const cy = size * 0.5;
+  const nucR = size * 0.27;
+
+  const halo = sctx.createRadialGradient(cx, cy, nucR * 0.55, cx, cy, nucR * 1.65);
+  halo.addColorStop(0, 'rgba(30, 58, 138, 0.58)');
+  halo.addColorStop(0.6, 'rgba(59, 130, 246, 0.16)');
+  halo.addColorStop(1, 'rgba(2, 3, 6, 0)');
+  sctx.beginPath();
+  sctx.arc(cx, cy, nucR * 1.65, 0, Math.PI * 2);
+  sctx.fillStyle = halo;
+  sctx.fill();
+
+  sctx.strokeStyle = isTarget ? 'rgba(224, 242, 254, 0.46)' : 'rgba(186, 230, 253, 0.32)';
+  sctx.lineWidth = 1.1;
+  sctx.beginPath();
+  for (let f = 0; f < COLONY_CONFIG.nucleusFibers; f++) {
+    const a = (f / COLONY_CONFIG.nucleusFibers) * Math.PI * 2;
+    const len = nucR * (1.24 + ((f * 13) % 5) * 0.08);
+    sctx.moveTo(cx + Math.cos(a) * nucR * 0.72, cy + Math.sin(a) * nucR * 0.72);
+    sctx.lineTo(cx + Math.cos(a) * len, cy + Math.sin(a) * len);
+  }
+  sctx.stroke();
+
+  const nucGrad = sctx.createRadialGradient(
+    cx - nucR * 0.22,
+    cy - nucR * 0.22,
+    nucR * 0.08,
+    cx,
+    cy,
+    nucR,
+  );
+  nucGrad.addColorStop(0, isTarget ? '#f0f9ff' : '#93c5fd');
+  nucGrad.addColorStop(0.36, '#1e40af');
+  nucGrad.addColorStop(0.82, '#0b1533');
+  nucGrad.addColorStop(1, '#02040a');
+
+  sctx.beginPath();
+  sctx.arc(cx, cy, nucR, 0, Math.PI * 2);
+  sctx.fillStyle = nucGrad;
+  sctx.fill();
+
+  const nucDot = sctx.createRadialGradient(
+    cx + nucR * 0.18,
+    cy - nucR * 0.14,
+    0.5,
+    cx + nucR * 0.18,
+    cy - nucR * 0.14,
+    nucR * 0.3,
+  );
+  nucDot.addColorStop(0, isTarget ? 'rgba(255,255,255,0.96)' : 'rgba(224,242,254,0.72)');
+  nucDot.addColorStop(1, 'rgba(59,130,246,0)');
+  sctx.beginPath();
+  sctx.arc(cx + nucR * 0.18, cy - nucR * 0.14, nucR * 0.3, 0, Math.PI * 2);
+  sctx.fillStyle = nucDot;
+  sctx.fill();
+
+  return off;
+}
+
 function drawFluorescentCell(
   ctx: CanvasRenderingContext2D,
   cx: number,
@@ -94,16 +157,13 @@ function drawFluorescentCell(
   cell: ColonyCell,
   t: number,
   scaleFactor: number,
-  noisePattern: CanvasPattern | null,
-  fiberPattern: CanvasPattern | null,
+  nucleusSprite: HTMLCanvasElement,
   focusBoost: number,
   isMobile: boolean,
 ) {
   const R = cell.baseRadius * scaleFactor;
   const wobble = cell.wobbleAmp * scaleFactor;
-  const steps = isMobile ? 28 : 42;
-
-  ctx.save();
+  const steps = isMobile ? 24 : 36;
 
   // 1. Living undulating circular membrane path
   ctx.beginPath();
@@ -141,93 +201,33 @@ function drawFluorescentCell(
   ctx.fillStyle = cytoGrad;
   ctx.fill();
 
-  // Internal organic micro-grain + cytoskeleton striations + moving cytoplasmic vesicles
-  ctx.save();
-  ctx.clip();
+  // Batched cytoplasmic vesicles (1 path + 1 fill per cell instead of 11 separate fills, zero ctx.clip()!)
   ctx.globalCompositeOperation = 'source-over';
-  if (noisePattern) {
-    ctx.fillStyle = noisePattern;
-    ctx.fillRect(cx - R * 1.2, cy - R * 1.2, R * 2.4, R * 2.4);
-  }
-  if (fiberPattern) {
-    ctx.fillStyle = fiberPattern;
-    ctx.fillRect(cx - R * 1.2, cy - R * 1.2, R * 2.4, R * 2.4);
-  }
-
-  for (let g = 0; g < 11; g++) {
-    const ga = (g / 11) * Math.PI * 2 + cell.phase + t * 0.22 * (g % 2 === 0 ? 1 : -1);
+  const vesicleCount = isMobile ? 7 : 10;
+  ctx.beginPath();
+  for (let g = 0; g < vesicleCount; g++) {
+    const ga = (g / vesicleCount) * Math.PI * 2 + cell.phase + t * 0.22 * (g % 2 === 0 ? 1 : -1);
     const gd = R * (0.44 + ((g * 7) % 4) * 0.11);
     const gx = cx + Math.cos(ga) * gd;
     const gy = cy + Math.sin(ga) * gd;
     const gr = (1.6 + (g % 3) * 1.15) * scaleFactor;
-    ctx.beginPath();
+    ctx.moveTo(gx + gr, gy);
     ctx.arc(gx, gy, gr, 0, Math.PI * 2);
-    ctx.fillStyle = `rgba(186, 230, 253, ${0.18 + boost * 0.22})`;
-    ctx.fill();
   }
-  ctx.restore();
+  ctx.fillStyle = `rgba(186, 230, 253, ${0.18 + boost * 0.22})`;
+  ctx.fill();
 
-  // 2. Dense Dark-Indigo Fibrous Radiating Nucleus (7.jpg morphology)
-  ctx.globalCompositeOperation = 'source-over';
-  const nucR = R * 0.31;
+  // 2. Blit pre-rendered Dark-Indigo Fibrous Radiating Nucleus sprite
+  const nucDrawSize = (R * 0.31) / 0.27;
   const nucX = cx + Math.sin(t * 0.75 + cell.phase) * 3.2 * scaleFactor;
   const nucY = cy + Math.cos(t * 0.62 + cell.phase) * 3.2 * scaleFactor;
-
-  const halo = ctx.createRadialGradient(nucX, nucY, nucR * 0.55, nucX, nucY, nucR * 1.65);
-  halo.addColorStop(0, 'rgba(30, 58, 138, 0.58)');
-  halo.addColorStop(0.6, 'rgba(59, 130, 246, 0.16)');
-  halo.addColorStop(1, 'rgba(2, 3, 6, 0)');
-  ctx.beginPath();
-  ctx.arc(nucX, nucY, nucR * 1.65, 0, Math.PI * 2);
-  ctx.fillStyle = halo;
-  ctx.fill();
-
-  const fiberCount = isMobile ? 16 : COLONY_CONFIG.nucleusFibers;
-  ctx.strokeStyle = `rgba(186, 230, 253, ${0.24 + boost * 0.24})`;
-  ctx.lineWidth = 0.85;
-  ctx.beginPath();
-  for (let f = 0; f < fiberCount; f++) {
-    const a = (f / fiberCount) * Math.PI * 2 + cell.phase;
-    const len = nucR * (1.24 + ((f * 13) % 5) * 0.08);
-    ctx.moveTo(nucX + Math.cos(a) * nucR * 0.72, nucY + Math.sin(a) * nucR * 0.72);
-    ctx.lineTo(nucX + Math.cos(a) * len, nucY + Math.sin(a) * len);
-  }
-  ctx.stroke();
-
-  const nucGrad = ctx.createRadialGradient(
-    nucX - nucR * 0.22,
-    nucY - nucR * 0.22,
-    nucR * 0.08,
-    nucX,
-    nucY,
-    nucR,
+  ctx.drawImage(
+    nucleusSprite,
+    nucX - nucDrawSize * 0.5,
+    nucY - nucDrawSize * 0.5,
+    nucDrawSize,
+    nucDrawSize,
   );
-  nucGrad.addColorStop(0, cell.isTarget ? '#f0f9ff' : '#93c5fd');
-  nucGrad.addColorStop(0.36, '#1e40af');
-  nucGrad.addColorStop(0.82, '#0b1533');
-  nucGrad.addColorStop(1, '#02040a');
-
-  ctx.beginPath();
-  ctx.arc(nucX, nucY, nucR, 0, Math.PI * 2);
-  ctx.fillStyle = nucGrad;
-  ctx.fill();
-
-  const nucDot = ctx.createRadialGradient(
-    nucX + nucR * 0.18,
-    nucY - nucR * 0.14,
-    0.5,
-    nucX + nucR * 0.18,
-    nucY - nucR * 0.14,
-    nucR * 0.3,
-  );
-  nucDot.addColorStop(0, cell.isTarget ? 'rgba(255,255,255,0.96)' : 'rgba(224,242,254,0.72)');
-  nucDot.addColorStop(1, 'rgba(59,130,246,0)');
-  ctx.beginPath();
-  ctx.arc(nucX + nucR * 0.18, nucY - nucR * 0.14, nucR * 0.3, 0, Math.PI * 2);
-  ctx.fillStyle = nucDot;
-  ctx.fill();
-
-  ctx.restore();
 }
 
 export function CellColonyScene({
@@ -254,6 +254,8 @@ export function CellColonyScene({
 
     const noisePattern = ctx.createPattern(getOrganicNoiseCanvas(), 'repeat');
     const fiberPattern = ctx.createPattern(getFibrousTextureCanvas(), 'repeat');
+    const normalNucSprite = createNucleusSprite(false);
+    const targetNucSprite = createNucleusSprite(true);
 
     const isInitiallyMobile = window.innerWidth < 768;
     const cells = createDenseColonyCells(targetPoint.x, targetPoint.y, isInitiallyMobile);
@@ -291,7 +293,6 @@ export function CellColonyScene({
       const dt = Math.min((now - lastTs) / 1000, 0.05);
       lastTs = now;
 
-      // Smoothly ease motion to freeze when the forensic block locks
       const targetSpeed = activeRef.current ? 1 : 0;
       speedFactor += (targetSpeed - speedFactor) * Math.min(1, dt * 6.5);
       if (!activeRef.current && speedFactor < 0.008) speedFactor = 0;
@@ -302,6 +303,7 @@ export function CellColonyScene({
       smoothFx += dx * Math.min(1, dt * 8);
       smoothFy += dy * Math.min(1, dt * 8);
 
+      ctx.globalCompositeOperation = 'source-over';
       ctx.fillStyle = COLONY_CONFIG.bgColor;
       ctx.fillRect(0, 0, width, height);
 
@@ -312,7 +314,6 @@ export function CellColonyScene({
       const maxDist = Math.hypot(width, height) * 0.55;
 
       for (const cell of cells) {
-        // Living gentle drift so the packed colony feels genuinely alive
         const driftX =
           Math.sin(clock * cell.driftSpeed + cell.phase) *
           COLONY_CONFIG.driftAmp *
@@ -336,11 +337,21 @@ export function CellColonyScene({
           cell,
           clock,
           scaleFactor,
-          noisePattern,
-          fiberPattern,
+          cell.isTarget ? targetNucSprite : normalNucSprite,
           focusBoost,
           isMobile,
         );
+      }
+
+      // Single full-screen organic micro-grain & fiber pass instead of 80 per-cell ctx.clip() passes!
+      ctx.globalCompositeOperation = 'source-over';
+      if (fiberPattern) {
+        ctx.fillStyle = fiberPattern;
+        ctx.fillRect(0, 0, width, height);
+      }
+      if (noisePattern) {
+        ctx.fillStyle = noisePattern;
+        ctx.fillRect(0, 0, width, height);
       }
 
       for (const m of motes) {

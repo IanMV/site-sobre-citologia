@@ -40,19 +40,19 @@ export function OrganelleWrapper({
 }: OrganelleWrapperProps) {
   const groupRef = useRef<THREE.Group>(null);
   const contentRef = useRef<THREE.Group>(null);
-  const htmlAnchorRef = useRef<THREE.Group>(null);
   const blockRef = useRef<HTMLDivElement>(null);
 
   const { camera, size } = useThree();
 
-  const selectedOrganelle = useCellStore((s) => s.selectedOrganelle);
-  const hoveredOrganelle = useCellStore((s) => s.hoveredOrganelle);
+  // Granular boolean selectors prevent re-rendering all 16 organelles on hover/selection changes
+  const isSelected = useCellStore((s) => s.selectedOrganelle === id);
+  const hasSelection = useCellStore((s) => s.selectedOrganelle !== null);
+  const isHovered = useCellStore((s) => s.hoveredOrganelle === id);
   const selectOrganelle = useCellStore((s) => s.selectOrganelle);
   const setHoveredOrganelle = useCellStore((s) => s.setHoveredOrganelle);
 
-  const isPrimarySelected = selectedOrganelle === id && showLabelAnchor;
-  const isDimmedByFocus = selectedOrganelle !== null && !isPrimarySelected;
-  const isHovered = hoveredOrganelle === id;
+  const isPrimarySelected = isSelected && showLabelAnchor;
+  const isDimmedByFocus = hasSelection && !isPrimarySelected;
   const data = ORGANELLES[id];
 
   const baseScale: [number, number, number] = Array.isArray(scale)
@@ -61,6 +61,7 @@ export function OrganelleWrapper({
 
   const isStructuralShell =
     id === 'membrana-plasmatica' || id === 'parede-celular' || id === 'citoplasma';
+  const cutawayMode = useCellStore((s) => (isStructuralShell ? s.cutawayMode : false));
 
   const mobility = useMemo(() => {
     switch (id) {
@@ -85,6 +86,7 @@ export function OrganelleWrapper({
   const trackedMaterialsRef = useRef<TrackedMaterial[]>([]);
   const localBoxRef = useRef<THREE.Box3>(new THREE.Box3());
   const localCornersRef = useRef<THREE.Vector3[]>([]);
+  const anchorCenterRef = useRef<[number, number, number]>([0, 0, 0]);
   const smoothSizeRef = useRef({ w: 180, h: 180 });
   const materialsSettledRef = useRef(false);
 
@@ -125,14 +127,21 @@ export function OrganelleWrapper({
     trackedMaterialsRef.current = list;
     materialsSettledRef.current = false;
 
-    // Precompute local bounding box & 8 corners once
+    // Precompute local bounding box & 8 corners once on mount
     if (localCornersRef.current.length === 0) {
       root.updateMatrixWorld(true);
       const invParent = new THREE.Matrix4().copy(root.matrixWorld).invert();
       const box = new THREE.Box3();
       const meshBox = new THREE.Box3();
       root.traverse((obj) => {
-        if (obj instanceof THREE.Mesh && obj.geometry) {
+        if (obj instanceof THREE.InstancedMesh) {
+          obj.computeBoundingBox();
+          if (obj.boundingBox) {
+            meshBox.copy(obj.boundingBox);
+            meshBox.applyMatrix4(obj.matrixWorld).applyMatrix4(invParent);
+            box.union(meshBox);
+          }
+        } else if (obj instanceof THREE.Mesh && obj.geometry) {
           if (!obj.geometry.boundingBox) obj.geometry.computeBoundingBox();
           if (obj.geometry.boundingBox) {
             meshBox.copy(obj.geometry.boundingBox);
@@ -155,12 +164,26 @@ export function OrganelleWrapper({
           new THREE.Vector3(max.x, max.y, min.z),
           new THREE.Vector3(max.x, max.y, max.z),
         ];
-        if (htmlAnchorRef.current) {
-          box.getCenter(htmlAnchorRef.current.position);
+        const center = new THREE.Vector3();
+        box.getCenter(center);
+        anchorCenterRef.current = [center.x, center.y, center.z];
+      }
+    }
+  }, [id]);
+
+  // Keep structural shell origOpacity synced when cutawayMode toggles
+  useEffect(() => {
+    if (!isStructuralShell) return;
+    for (const entry of trackedMaterialsRef.current) {
+      if (!isDimmedByFocus) {
+        entry.origOpacity = entry.mat.opacity;
+        if (entry.mat.userData.__origMat) {
+          entry.mat.userData.__origMat.origOpacity = entry.mat.opacity;
         }
       }
     }
-  }, [children]);
+    materialsSettledRef.current = false;
+  }, [cutawayMode, isStructuralShell, isDimmedByFocus]);
 
   // Wake material interpolation whenever focus/hover state changes
   useEffect(() => {
@@ -183,8 +206,11 @@ export function OrganelleWrapper({
     const dt = Math.min(delta, 0.05);
     const lerpSpeed = Math.min(1, dt * 9);
 
+    const storeState = useCellStore.getState();
     const isSubmersionActive =
-      !isStructuralShell && selectedOrganelle === null && hoveredOrganelle === null;
+      !isStructuralShell &&
+      storeState.selectedOrganelle === null &&
+      storeState.hoveredOrganelle === null;
 
     if (isSubmersionActive) {
       const drift = driftState.current;
@@ -353,8 +379,10 @@ export function OrganelleWrapper({
 
           if ('emissiveIntensity' in mat) {
             const targetEm = isPrimarySelected
-              ? Math.max(origEmissive, 0.45)
-              : origEmissive;
+              ? Math.max(origEmissive, 0.58)
+              : isHovered
+                ? Math.max(origEmissive, 0.44)
+                : origEmissive;
             mat.emissiveIntensity = THREE.MathUtils.lerp(
               mat.emissiveIntensity,
               targetEm,
@@ -414,12 +442,16 @@ export function OrganelleWrapper({
 
   const handlePointerOver = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
-    setHoveredOrganelle(id);
+    if (e.pointerType === 'touch') return;
+    if (useCellStore.getState().hoveredOrganelle !== id) {
+      setHoveredOrganelle(id);
+    }
     document.body.style.cursor = 'pointer';
   };
 
   const handlePointerOut = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
+    if (e.pointerType === 'touch') return;
     if (useCellStore.getState().hoveredOrganelle === id) {
       setHoveredOrganelle(null);
     }
@@ -439,7 +471,7 @@ export function OrganelleWrapper({
       <group ref={contentRef}>{children}</group>
 
       {showLabelAnchor && isPrimarySelected && (
-        <group ref={htmlAnchorRef}>
+        <group position={anchorCenterRef.current}>
           <Html center zIndexRange={[25, 0]} style={{ pointerEvents: 'none' }}>
             <ForensicSelectionBlock
               ref={blockRef}

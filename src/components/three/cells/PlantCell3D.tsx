@@ -14,11 +14,7 @@ import {
 import { useCellStore } from '@/store/useCellStore';
 
 export function PlantCell3D() {
-  const selected = useCellStore((s) => s.selectedOrganelle);
-  const hovered = useCellStore((s) => s.hoveredOrganelle);
   const cutawayMode = useCellStore((s) => s.cutawayMode);
-
-  const isHighlighted = (id: string) => selected === id || hovered === id;
 
   const ribosomePositions = useMemo<[number, number, number][]>(
     () => [
@@ -62,7 +58,7 @@ export function PlantCell3D() {
             <meshPhysicalMaterial
               color="#059669"
               emissive="#047857"
-              emissiveIntensity={isHighlighted('parede-celular') ? 0.52 : 0.18}
+              emissiveIntensity={0.18}
               roughness={0.32}
               clearcoat={0.4}
               transparent
@@ -72,32 +68,37 @@ export function PlantCell3D() {
             />
           </mesh>
           {/* Hexagonal double-wall cutaway top rim (2.jpg isometric section feel) */}
-          {cutawayMode && (
-            <>
-              <mesh position={[0, 0.62, 0]} rotation={[Math.PI / 2, 0, Math.PI / 6]}>
-                <torusGeometry args={[3.04, 0.085, 10, 6]} />
-                <meshPhysicalMaterial
-                  color="#34d399"
-                  emissive="#059669"
-                  emissiveIntensity={isHighlighted('parede-celular') ? 0.7 : 0.3}
-                  roughness={0.26}
-                  clearcoat={0.5}
-                />
-              </mesh>
-              <mesh position={[0, -1.52, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-                <circleGeometry args={[3.15, 6]} />
-                <meshPhysicalMaterial
-                  color="#064e3b"
-                  emissive="#047857"
-                  emissiveIntensity={isHighlighted('parede-celular') ? 0.45 : 0.14}
-                  roughness={0.42}
-                  transparent
-                  opacity={0.72}
-                  side={THREE.DoubleSide}
-                />
-              </mesh>
-            </>
-          )}
+          <mesh
+            visible={cutawayMode}
+            position={[0, 0.62, 0]}
+            rotation={[Math.PI / 2, 0, Math.PI / 6]}
+            raycast={() => null}
+          >
+            <torusGeometry args={[3.04, 0.085, 8, 6]} />
+            <meshStandardMaterial
+              color="#34d399"
+              emissive="#059669"
+              emissiveIntensity={0.3}
+              roughness={0.26}
+            />
+          </mesh>
+          <mesh
+            visible={cutawayMode}
+            position={[0, -1.52, 0]}
+            rotation={[-Math.PI / 2, 0, 0]}
+            raycast={() => null}
+          >
+            <circleGeometry args={[3.15, 6]} />
+            <meshStandardMaterial
+              color="#064e3b"
+              emissive="#047857"
+              emissiveIntensity={0.14}
+              roughness={0.42}
+              transparent
+              opacity={0.72}
+              side={THREE.DoubleSide}
+            />
+          </mesh>
         </group>
       </OrganelleWrapper>
 
@@ -111,10 +112,10 @@ export function PlantCell3D() {
           <cylinderGeometry
             args={[2.92, 2.92, cutawayMode ? 2.02 : 3.0, 6, 1, cutawayMode]}
           />
-          <meshPhysicalMaterial
+          <meshStandardMaterial
             color="#38bdf8"
             emissive="#0284c7"
-            emissiveIntensity={isHighlighted('membrana-plasmatica') ? 0.45 : 0.12}
+            emissiveIntensity={0.12}
             roughness={0.2}
             transparent
             opacity={0.24}
@@ -131,7 +132,7 @@ export function PlantCell3D() {
           <meshStandardMaterial
             color="#0ea5e9"
             emissive="#0369a1"
-            emissiveIntensity={isHighlighted('citoplasma') ? 0.4 : 0.08}
+            emissiveIntensity={0.08}
             transparent
             opacity={0.28}
             side={THREE.DoubleSide}
@@ -145,7 +146,7 @@ export function PlantCell3D() {
         position={[0.95, 0.1, -0.15]}
         labelOffset={[0, 1.25, 0]}
       >
-        <VacuoleMesh highlighted={isHighlighted('vacuolos')} large />
+        <VacuoleMesh large />
       </OrganelleWrapper>
 
       {/* Nucleus (pushed to the side by the central vacuole) */}
@@ -155,7 +156,7 @@ export function PlantCell3D() {
         scale={0.86}
         labelOffset={[0, 1.05, 0]}
       >
-        <NucleusMesh highlighted={isHighlighted('nucleo')} />
+        <NucleusMesh />
       </OrganelleWrapper>
 
       {/* Rough ER */}
@@ -166,7 +167,7 @@ export function PlantCell3D() {
         scale={0.86}
         labelOffset={[-0.9, 0.7, 0.8]}
       >
-        <RoughERMesh highlighted={isHighlighted('rer')} />
+        <RoughERMesh />
       </OrganelleWrapper>
 
       {/* Smooth ER */}
@@ -176,7 +177,7 @@ export function PlantCell3D() {
         scale={0.85}
         labelOffset={[0, 0.5, 0]}
       >
-        <SmoothERMesh highlighted={isHighlighted('rel')} />
+        <SmoothERMesh />
       </OrganelleWrapper>
 
       {/* Chloroplasts (3 photosynthetic organelles) */}
@@ -186,7 +187,7 @@ export function PlantCell3D() {
         rotation={[0.2, -0.45, 0.15]}
         labelOffset={[0, 0.45, 0]}
       >
-        <ChloroplastMesh highlighted={isHighlighted('cloroplasto')} />
+        <ChloroplastMesh />
       </OrganelleWrapper>
       <OrganelleWrapper
         id="cloroplasto"
@@ -195,7 +196,7 @@ export function PlantCell3D() {
         scale={0.92}
         showLabelAnchor={false}
       >
-        <ChloroplastMesh highlighted={isHighlighted('cloroplasto')} />
+        <ChloroplastMesh />
       </OrganelleWrapper>
       <OrganelleWrapper
         id="cloroplasto"
@@ -204,7 +205,7 @@ export function PlantCell3D() {
         scale={0.88}
         showLabelAnchor={false}
       >
-        <ChloroplastMesh highlighted={isHighlighted('cloroplasto')} />
+        <ChloroplastMesh />
       </OrganelleWrapper>
 
       {/* Mitochondria (2 instances) */}
@@ -215,7 +216,7 @@ export function PlantCell3D() {
         scale={0.88}
         labelOffset={[0, 0.45, 0]}
       >
-        <MitochondriaMesh highlighted={isHighlighted('mitocondria')} />
+        <MitochondriaMesh />
       </OrganelleWrapper>
       <OrganelleWrapper
         id="mitocondria"
@@ -224,7 +225,7 @@ export function PlantCell3D() {
         scale={0.82}
         showLabelAnchor={false}
       >
-        <MitochondriaMesh highlighted={isHighlighted('mitocondria')} />
+        <MitochondriaMesh />
       </OrganelleWrapper>
 
       {/* Golgi Apparatus */}
@@ -235,7 +236,7 @@ export function PlantCell3D() {
         scale={0.85}
         labelOffset={[0, 0.5, 0]}
       >
-        <GolgiMesh highlighted={isHighlighted('golgi')} />
+        <GolgiMesh />
       </OrganelleWrapper>
 
       {/* Peroxisomes */}
@@ -244,15 +245,12 @@ export function PlantCell3D() {
         position={[0.85, 0.85, 1.25]}
         labelOffset={[0, 0.36, 0]}
       >
-        <PeroxisomeMesh highlighted={isHighlighted('peroxissomos')} />
+        <PeroxisomeMesh />
       </OrganelleWrapper>
 
       {/* Ribosomes */}
       <OrganelleWrapper id="ribossomos" disableHoverScale labelOffset={[-0.6, 1.05, 1.4]}>
-        <RibosomesMesh
-          highlighted={isHighlighted('ribossomos')}
-          positions={ribosomePositions}
-        />
+        <RibosomesMesh positions={ribosomePositions} />
       </OrganelleWrapper>
     </group>
   );
