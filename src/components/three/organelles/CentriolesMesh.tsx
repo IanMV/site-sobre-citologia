@@ -74,7 +74,7 @@ export function CentriolesMesh() {
   return (
     <group>
       {/* Fast 12-triangle invisible hit-box for instant raycasting */}
-      <mesh>
+      <mesh userData={{ hitProxy: true }}>
         <boxGeometry args={[0.64, 0.48, 0.48]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
       </mesh>

@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { OrganelleWrapper } from '@/components/three/OrganelleWrapper';
 import { NucleusMesh } from '@/components/three/organelles/NucleusMesh';
@@ -13,48 +13,54 @@ import {
 } from '@/components/three/organelles/OrganelleShapes';
 import { useCellStore } from '@/store/useCellStore';
 
+const RIBOSOME_POSITIONS: [number, number, number][] = [
+  [-1.4, 1.1, 1.1],
+  [-0.6, 0.9, 1.4],
+  [-1.9, -0.3, 1.2],
+  [0.4, -1.1, 1.5],
+  [1.3, 0.8, 1.2],
+  [-0.9, -1.2, 0.6],
+  [-2.0, 0.6, -0.4],
+  [0.2, 1.2, -1.3],
+  [-1.1, -0.9, -1.3],
+  [1.6, -0.3, -1.2],
+  [-0.3, 0.2, 1.75],
+  [1.9, 0.5, 0.5],
+];
+
 export function PlantCell3D() {
   const cutawayMode = useCellStore((s) => s.cutawayMode);
 
-  const ribosomePositions = useMemo<[number, number, number][]>(
-    () => [
-      [-1.4, 1.1, 1.1],
-      [-0.6, 0.9, 1.4],
-      [-1.9, -0.3, 1.2],
-      [0.4, -1.1, 1.5],
-      [1.3, 0.8, 1.2],
-      [-0.9, -1.2, 0.6],
-      [-2.0, 0.6, -0.4],
-      [0.2, 1.2, -1.3],
-      [-1.1, -0.9, -1.3],
-      [1.6, -0.3, -1.2],
-      [-0.3, 0.2, 1.75],
-      [1.9, 0.5, 0.5],
-    ],
+  const shellGeos = useMemo(
+    () => ({
+      cutawayWall: new THREE.CylinderGeometry(3.15, 3.15, 2.15, 6, 1, true),
+      fullWall: new THREE.CylinderGeometry(3.15, 3.15, 3.2, 6, 1, false),
+      cutawayMembrane: new THREE.CylinderGeometry(2.92, 2.92, 2.02, 6, 1, true),
+      fullMembrane: new THREE.CylinderGeometry(2.92, 2.92, 3.0, 6, 1, false),
+    }),
     [],
   );
+
+  useEffect(() => {
+    return () => {
+      shellGeos.cutawayWall.dispose();
+      shellGeos.fullWall.dispose();
+      shellGeos.cutawayMembrane.dispose();
+      shellGeos.fullMembrane.dispose();
+    };
+  }, [shellGeos]);
 
   return (
     <group>
       {/* Rigid Hexagonal Cell Wall (cutaway open-top prism or full translucent) */}
-      <OrganelleWrapper
-        id="parede-celular"
-        disableHoverScale
-        labelOffset={[0, -2.35, 0]}
-      >
+      <OrganelleWrapper id="parede-celular" disableHoverScale>
         <group>
           {/* Outer hexagonal wall shell */}
-          <mesh position={[0, cutawayMode ? -0.45 : 0, 0]} receiveShadow>
-            <cylinderGeometry
-              args={[
-                3.15,
-                3.15,
-                cutawayMode ? 2.15 : 3.2,
-                6,
-                1,
-                cutawayMode,
-              ]}
-            />
+          <mesh
+            geometry={cutawayMode ? shellGeos.cutawayWall : shellGeos.fullWall}
+            position={[0, cutawayMode ? -0.45 : 0, 0]}
+            receiveShadow
+          >
             <meshPhysicalMaterial
               color="#059669"
               emissive="#047857"
@@ -103,15 +109,11 @@ export function PlantCell3D() {
       </OrganelleWrapper>
 
       {/* Inner Plasma Membrane lining the wall */}
-      <OrganelleWrapper
-        id="membrana-plasmatica"
-        disableHoverScale
-        labelOffset={[-2.4, -1.35, 1.6]}
-      >
-        <mesh position={[0, cutawayMode ? -0.42 : 0, 0]}>
-          <cylinderGeometry
-            args={[2.92, 2.92, cutawayMode ? 2.02 : 3.0, 6, 1, cutawayMode]}
-          />
+      <OrganelleWrapper id="membrana-plasmatica" disableHoverScale>
+        <mesh
+          geometry={cutawayMode ? shellGeos.cutawayMembrane : shellGeos.fullMembrane}
+          position={[0, cutawayMode ? -0.42 : 0, 0]}
+        >
           <meshStandardMaterial
             color="#38bdf8"
             emissive="#0284c7"
@@ -126,7 +128,7 @@ export function PlantCell3D() {
       </OrganelleWrapper>
 
       {/* Cytoplasm Base */}
-      <OrganelleWrapper id="citoplasma" disableHoverScale labelOffset={[0, -1.35, 2.1]}>
+      <OrganelleWrapper id="citoplasma" disableHoverScale>
         <mesh position={[0, -1.38, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <circleGeometry args={[2.86, 6]} />
           <meshStandardMaterial
@@ -141,21 +143,12 @@ export function PlantCell3D() {
       </OrganelleWrapper>
 
       {/* Large Central Vacuole (signature plant organelle) */}
-      <OrganelleWrapper
-        id="vacuolos"
-        position={[0.95, 0.1, -0.15]}
-        labelOffset={[0, 1.25, 0]}
-      >
+      <OrganelleWrapper id="vacuolos" position={[0.95, 0.1, -0.15]}>
         <VacuoleMesh large />
       </OrganelleWrapper>
 
       {/* Nucleus (pushed to the side by the central vacuole) */}
-      <OrganelleWrapper
-        id="nucleo"
-        position={[-1.35, 0.45, -0.35]}
-        scale={0.86}
-        labelOffset={[0, 1.05, 0]}
-      >
+      <OrganelleWrapper id="nucleo" position={[-1.35, 0.45, -0.35]} scale={0.86}>
         <NucleusMesh />
       </OrganelleWrapper>
 
@@ -165,27 +158,20 @@ export function PlantCell3D() {
         position={[-1.35, 0.45, -0.35]}
         rotation={[0, 1.85, 0]}
         scale={0.86}
-        labelOffset={[-0.9, 0.7, 0.8]}
       >
         <RoughERMesh />
       </OrganelleWrapper>
 
       {/* Smooth ER */}
-      <OrganelleWrapper
-        id="rel"
-        position={[-1.85, -0.15, 0.95]}
-        scale={0.85}
-        labelOffset={[0, 0.5, 0]}
-      >
+      <OrganelleWrapper id="rel" position={[-1.85, -0.15, 0.95]} scale={0.85}>
         <SmoothERMesh />
       </OrganelleWrapper>
 
-      {/* Chloroplasts (3 photosynthetic organelles) */}
+      {/* Chloroplasts (3 photosynthetic organelles sharing 1 geometry set) */}
       <OrganelleWrapper
         id="cloroplasto"
         position={[1.55, -0.65, 1.1]}
         rotation={[0.2, -0.45, 0.15]}
-        labelOffset={[0, 0.45, 0]}
       >
         <ChloroplastMesh />
       </OrganelleWrapper>
@@ -208,13 +194,12 @@ export function PlantCell3D() {
         <ChloroplastMesh />
       </OrganelleWrapper>
 
-      {/* Mitochondria (2 instances) */}
+      {/* Mitochondria (2 instances sharing 1 geometry set) */}
       <OrganelleWrapper
         id="mitocondria"
         position={[-1.45, -0.75, 0.9]}
         rotation={[0.25, 0.4, -0.2]}
         scale={0.88}
-        labelOffset={[0, 0.45, 0]}
       >
         <MitochondriaMesh />
       </OrganelleWrapper>
@@ -234,23 +219,18 @@ export function PlantCell3D() {
         position={[-0.25, -0.85, 1.45]}
         rotation={[0.3, -0.2, 0.1]}
         scale={0.85}
-        labelOffset={[0, 0.5, 0]}
       >
         <GolgiMesh />
       </OrganelleWrapper>
 
       {/* Peroxisomes */}
-      <OrganelleWrapper
-        id="peroxissomos"
-        position={[0.85, 0.85, 1.25]}
-        labelOffset={[0, 0.36, 0]}
-      >
+      <OrganelleWrapper id="peroxissomos" position={[0.85, 0.85, 1.25]}>
         <PeroxisomeMesh />
       </OrganelleWrapper>
 
       {/* Ribosomes */}
-      <OrganelleWrapper id="ribossomos" disableHoverScale labelOffset={[-0.6, 1.05, 1.4]}>
-        <RibosomesMesh positions={ribosomePositions} />
+      <OrganelleWrapper id="ribossomos" disableHoverScale>
+        <RibosomesMesh positions={RIBOSOME_POSITIONS} />
       </OrganelleWrapper>
     </group>
   );

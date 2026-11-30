@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { getOrganellesByCell, ORGANELLES } from '@/data/organelles';
+import { getOrganellesByCell, ORGANELLE_INDEX } from '@/data/organelleIndex';
 import type { CellType, OrganelleId } from '@/types/cytology';
 
 export type ViewMode = 'specimen' | 'division';
@@ -76,7 +76,7 @@ export const useCellStore = create<CellStoreState>((set) => ({
     set((state) => {
       const keepSelected =
         state.selectedOrganelle &&
-        ORGANELLES[state.selectedOrganelle].presentIn.includes(cellType)
+        ORGANELLE_INDEX[state.selectedOrganelle].presentIn.includes(cellType)
           ? state.selectedOrganelle
           : null;
 

@@ -1,12 +1,12 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { Check, Search, X } from 'lucide-react';
 import { useViewportProfile } from '@/hooks/useViewportProfile';
-import type { OrganelleData, OrganelleId } from '@/types/cytology';
+import type { OrganelleId, OrganelleSummary } from '@/types/cytology';
 
 interface OrganelleIndexModalProps {
   open: boolean;
   cellName: string;
-  organelles: OrganelleData[];
+  organelles: OrganelleSummary[];
   totalCount: number;
   inspectedCount: number;
   selectedOrganelle: OrganelleId | null;
@@ -37,6 +37,9 @@ export function OrganelleIndexModal({
       {open && (
         <motion.aside
           key="evidence-index"
+          role="dialog"
+          aria-modal="false"
+          aria-labelledby="evidence-index-title"
           initial={{ opacity: 0, x: -24, y: 16 }}
           animate={{ opacity: 1, x: 0, y: 0 }}
           exit={{ opacity: 0, x: -24, y: 16 }}
@@ -52,7 +55,10 @@ export function OrganelleIndexModal({
                   </span>
                   EVIDENCE INDEX
                 </span>
-                <h2 className="font-display text-sm font-bold uppercase text-white">
+                <h2
+                  id="evidence-index-title"
+                  className="font-display text-sm font-bold uppercase text-white"
+                >
                   {cellName}
                 </h2>
               </div>
@@ -89,6 +95,7 @@ export function OrganelleIndexModal({
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
               <input
                 type="text"
+                aria-label="Filtrar estrutura celular"
                 value={query}
                 onChange={(e) => onQueryChange(e.target.value)}
                 placeholder="FILTRAR ESTRUTURA..."

@@ -19,7 +19,16 @@ const COLONY_CONFIG = {
   wobbleSpeed: 1.85,
   driftAmp: 9.5,
   nucleusFibers: 30,
+  cytoSpriteSize: 192,
+  cytoBaseRadius: 84,
+  cytoLutSteps: 12,
 };
+
+const VESICLE_BUCKET_STYLES = [
+  'rgba(186, 230, 253, 0.20)',
+  'rgba(186, 230, 253, 0.28)',
+  'rgba(186, 230, 253, 0.36)',
+] as const;
 
 interface ColonyCell {
   nx: number;
@@ -27,8 +36,9 @@ interface ColonyCell {
   baseRadius: number;
   phase: number;
   driftSpeed: number;
-  wobbleAmp: number;
+  wobbleRatio: number;
   tint: number;
+  spinDir: number;
   isTarget?: boolean;
 }
 
@@ -54,14 +64,18 @@ function createDenseColonyCells(
 
       if (Math.hypot(nx - targetNx, ny - targetNy) < 0.095) continue;
 
+      const baseRadius = 68 + ((idx * 23) % 34);
+      const wobbleAmp = 2.6 + (idx % 3) * 0.9;
+
       cells.push({
         nx,
         ny,
-        baseRadius: 68 + ((idx * 23) % 34),
+        baseRadius,
         phase: idx * 1.17,
         driftSpeed: 0.75 + (idx % 5) * 0.14,
-        wobbleAmp: 2.6 + (idx % 3) * 0.9,
+        wobbleRatio: wobbleAmp / baseRadius,
         tint: ((idx * 37) % 100) / 100,
+        spinDir: idx % 2 === 0 ? 1 : -1,
       });
     }
   }
@@ -72,12 +86,70 @@ function createDenseColonyCells(
     baseRadius: 82,
     phase: 0.6,
     driftSpeed: 0.85,
-    wobbleAmp: 2.8,
+    wobbleRatio: 2.8 / 82,
     tint: 0.95,
+    spinDir: 1,
     isTarget: true,
   });
 
   return cells;
+}
+
+/**
+ * Pre-renders translucent fluorescent cytoplasm membrane sprites across 12 brightness/tint steps,
+ * eliminating ~3,780 RadialGradient allocations and ~4,500 trig polygon vertices per second.
+ */
+function createCytoplasmSpriteLUT(): HTMLCanvasElement[] {
+  const size = COLONY_CONFIG.cytoSpriteSize;
+  const half = size * 0.5;
+  const R = COLONY_CONFIG.cytoBaseRadius;
+  const steps = 48;
+  const sprites: HTMLCanvasElement[] = [];
+
+  for (let i = 0; i < COLONY_CONFIG.cytoLutSteps; i++) {
+    const level = i / (COLONY_CONFIG.cytoLutSteps - 1);
+    const shapePhase = (i % 3) * 2.09;
+    const off = document.createElement('canvas');
+    off.width = size;
+    off.height = size;
+    const sctx = off.getContext('2d')!;
+
+    sctx.beginPath();
+    for (let s = 0; s <= steps; s++) {
+      const a = (s / steps) * Math.PI * 2;
+      const dr =
+        Math.sin(a * 3 + shapePhase) * 2.9 +
+        Math.cos(a * 5 - shapePhase) * 1.4;
+      const x = half + Math.cos(a) * (R + dr);
+      const y = half + Math.sin(a) * (R + dr * 0.94);
+      if (s === 0) sctx.moveTo(x, y);
+      else sctx.lineTo(x, y);
+    }
+    sctx.closePath();
+
+    const coreA = 0.1 + level * 0.18;
+    const midA = 0.18 + level * 0.23;
+    const rimA = 0.36 + level * 0.56;
+
+    const cytoGrad = sctx.createRadialGradient(
+      half - R * 0.12,
+      half - R * 0.12,
+      R * 0.16,
+      half,
+      half,
+      R * 1.05,
+    );
+    cytoGrad.addColorStop(0, `rgba(147, 197, 253, ${coreA.toFixed(3)})`);
+    cytoGrad.addColorStop(0.65, `rgba(37, 99, 235, ${midA.toFixed(3)})`);
+    cytoGrad.addColorStop(0.91, `rgba(153, 204, 255, ${rimA.toFixed(3)})`);
+    cytoGrad.addColorStop(1, `rgba(255, 255, 255, ${Math.min(0.9, rimA * 0.85).toFixed(3)})`);
+
+    sctx.fillStyle = cytoGrad;
+    sctx.fill();
+    sprites.push(off);
+  }
+
+  return sprites;
 }
 
 /**
@@ -150,86 +222,6 @@ function createNucleusSprite(isTarget: boolean): HTMLCanvasElement {
   return off;
 }
 
-function drawFluorescentCell(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  cell: ColonyCell,
-  t: number,
-  scaleFactor: number,
-  nucleusSprite: HTMLCanvasElement,
-  focusBoost: number,
-  isMobile: boolean,
-) {
-  const R = cell.baseRadius * scaleFactor;
-  const wobble = cell.wobbleAmp * scaleFactor;
-  const steps = isMobile ? 24 : 36;
-
-  // 1. Living undulating circular membrane path
-  ctx.beginPath();
-  for (let i = 0; i <= steps; i++) {
-    const a = (i / steps) * Math.PI * 2;
-    const dr =
-      Math.sin(a * 3 + t * 1.15 + cell.phase) * wobble +
-      Math.cos(a * 5 - t * 0.9 + cell.phase) * (wobble * 0.48);
-    const x = cx + Math.cos(a) * (R + dr);
-    const y = cy + Math.sin(a) * (R + dr * 0.93);
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  }
-  ctx.closePath();
-
-  const boost = cell.isTarget ? Math.max(0.75, focusBoost) : focusBoost * 0.55;
-  const cytoGrad = ctx.createRadialGradient(
-    cx - R * 0.12,
-    cy - R * 0.12,
-    R * 0.16,
-    cx,
-    cy,
-    R * 1.05,
-  );
-  const coreA = 0.1 + cell.tint * 0.08 + boost * 0.1;
-  const midA = 0.18 + cell.tint * 0.11 + boost * 0.12;
-  const rimA = 0.36 + cell.tint * 0.2 + boost * 0.36;
-
-  cytoGrad.addColorStop(0, `rgba(147, 197, 253, ${coreA})`);
-  cytoGrad.addColorStop(0.65, `rgba(37, 99, 235, ${midA})`);
-  cytoGrad.addColorStop(0.91, `rgba(153, 204, 255, ${rimA})`);
-  cytoGrad.addColorStop(1, `rgba(255, 255, 255, ${Math.min(0.9, rimA * 0.85)})`);
-
-  ctx.globalCompositeOperation = 'screen';
-  ctx.fillStyle = cytoGrad;
-  ctx.fill();
-
-  // Batched cytoplasmic vesicles (1 path + 1 fill per cell instead of 11 separate fills, zero ctx.clip()!)
-  ctx.globalCompositeOperation = 'source-over';
-  const vesicleCount = isMobile ? 7 : 10;
-  ctx.beginPath();
-  for (let g = 0; g < vesicleCount; g++) {
-    const ga = (g / vesicleCount) * Math.PI * 2 + cell.phase + t * 0.22 * (g % 2 === 0 ? 1 : -1);
-    const gd = R * (0.44 + ((g * 7) % 4) * 0.11);
-    const gx = cx + Math.cos(ga) * gd;
-    const gy = cy + Math.sin(ga) * gd;
-    const gr = (1.6 + (g % 3) * 1.15) * scaleFactor;
-    ctx.moveTo(gx + gr, gy);
-    ctx.arc(gx, gy, gr, 0, Math.PI * 2);
-  }
-  ctx.fillStyle = `rgba(186, 230, 253, ${0.18 + boost * 0.22})`;
-  ctx.fill();
-
-  // 2. Blit pre-rendered Dark-Indigo Fibrous Radiating Nucleus sprite
-  const nucDrawSize = (R * 0.31) / 0.27;
-  const nucX = cx + Math.sin(t * 0.75 + cell.phase) * 3.2 * scaleFactor;
-  const nucY = cy + Math.cos(t * 0.62 + cell.phase) * 3.2 * scaleFactor;
-  ctx.drawImage(
-    nucleusSprite,
-    nucX - nucDrawSize * 0.5,
-    nucY - nucDrawSize * 0.5,
-    nucDrawSize,
-    nucDrawSize,
-  );
-}
-
 export function CellColonyScene({
   active,
   focusPoint = { x: 0.38, y: 0.56 },
@@ -254,13 +246,18 @@ export function CellColonyScene({
 
     const noisePattern = ctx.createPattern(getOrganicNoiseCanvas(), 'repeat');
     const fiberPattern = ctx.createPattern(getFibrousTextureCanvas(), 'repeat');
+    const cytoSprites = createCytoplasmSpriteLUT();
     const normalNucSprite = createNucleusSprite(false);
     const targetNucSprite = createNucleusSprite(true);
 
-    const isInitiallyMobile = window.innerWidth < 768;
-    const cells = createDenseColonyCells(targetPoint.x, targetPoint.y, isInitiallyMobile);
+    let cachedMobile = window.innerWidth < 768;
+    let cells = createDenseColonyCells(targetPoint.x, targetPoint.y, cachedMobile);
+    let cellCx = new Float32Array(cells.length);
+    let cellCy = new Float32Array(cells.length);
+    let cellR = new Float32Array(cells.length);
+    let cellBoost = new Float32Array(cells.length);
 
-    const moteCount = isInitiallyMobile ? 14 : 24;
+    const moteCount = cachedMobile ? 14 : 24;
     const motes = Array.from({ length: moteCount }, (_, i) => ({
       x: ((i * 59.3 + 13) % 100) / 100,
       y: ((i * 37.9 + 5) % 100) / 100,
@@ -287,8 +284,17 @@ export function CellColonyScene({
 
     const render = (now: number) => {
       animId = 0;
-      const { width, height, isMobile } = viewport.getState();
+      const { width, height, dpr, isMobile } = viewport.getState();
       if (width === 0 || height === 0) return;
+
+      if (isMobile !== cachedMobile) {
+        cachedMobile = isMobile;
+        cells = createDenseColonyCells(targetPoint.x, targetPoint.y, isMobile);
+        cellCx = new Float32Array(cells.length);
+        cellCy = new Float32Array(cells.length);
+        cellR = new Float32Array(cells.length);
+        cellBoost = new Float32Array(cells.length);
+      }
 
       const dt = Math.min((now - lastTs) / 1000, 0.05);
       lastTs = now;
@@ -312,39 +318,119 @@ export function CellColonyScene({
       const fx = width * smoothFx;
       const fy = height * smoothFy;
       const maxDist = Math.hypot(width, height) * 0.55;
+      const cellCount = cells.length;
 
-      for (const cell of cells) {
+      for (let i = 0; i < cellCount; i++) {
+        const cell = cells[i];
+        const ampMul = cell.isTarget ? 0.35 : 1;
         const driftX =
           Math.sin(clock * cell.driftSpeed + cell.phase) *
           COLONY_CONFIG.driftAmp *
           scaleFactor *
-          (cell.isTarget ? 0.35 : 1);
+          ampMul;
         const driftY =
           Math.cos(clock * cell.driftSpeed * 0.85 + cell.phase * 1.2) *
           COLONY_CONFIG.driftAmp *
           scaleFactor *
-          (cell.isTarget ? 0.35 : 1);
+          ampMul;
 
         const cx = cell.nx * width + driftX;
         const cy = cell.ny * height + driftY;
         const dist = Math.hypot(cx - fx, cy - fy) / maxDist;
         const focusBoost = Math.max(0, 1 - dist * 1.35);
 
-        drawFluorescentCell(
-          ctx,
-          cx,
-          cy,
-          cell,
-          clock,
-          scaleFactor,
+        cellCx[i] = cx;
+        cellCy[i] = cy;
+        cellR[i] = cell.baseRadius * scaleFactor;
+        cellBoost[i] = cell.isTarget ? Math.max(0.75, focusBoost) : focusBoost * 0.55;
+      }
+
+      // PASS 1 ('screen'): Blit all living undulating cytoplasmic membranes in a single blend pass
+      ctx.globalCompositeOperation = 'screen';
+      const spriteSize = COLONY_CONFIG.cytoSpriteSize;
+      const halfSprite = spriteSize * 0.5;
+      const invBaseR = 1 / COLONY_CONFIG.cytoBaseRadius;
+      const maxLutIdx = COLONY_CONFIG.cytoLutSteps - 1;
+
+      for (let i = 0; i < cellCount; i++) {
+        const cell = cells[i];
+        const R = cellR[i];
+        const intensity = Math.min(1, cell.tint * 0.44 + cellBoost[i] * 0.56);
+        const lutIdx = Math.round(intensity * maxLutIdx);
+
+        const rot = cell.phase + clock * 0.16 * cell.spinDir;
+        const cosR = Math.cos(rot) * dpr;
+        const sinR = Math.sin(rot) * dpr;
+        const baseScale = R * invBaseR;
+        const sx = baseScale * (1 + Math.sin(clock * 1.15 + cell.phase) * cell.wobbleRatio);
+        const sy = baseScale * (1 + Math.cos(clock * 0.92 + cell.phase) * cell.wobbleRatio);
+
+        ctx.setTransform(
+          cosR * sx,
+          sinR * sx,
+          -sinR * sy,
+          cosR * sy,
+          cellCx[i] * dpr,
+          cellCy[i] * dpr,
+        );
+        ctx.drawImage(cytoSprites[lutIdx], -halfSprite, -halfSprite, spriteSize, spriteSize);
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // PASS 2 ('source-over'): Batch cytoplasmic vesicles across 3 brightness buckets (3 fills total!)
+      ctx.globalCompositeOperation = 'source-over';
+      const vesicleCount = isMobile ? 7 : 10;
+      for (let bucket = 0; bucket < 3; bucket++) {
+        ctx.beginPath();
+        let hasAny = false;
+
+        for (let i = 0; i < cellCount; i++) {
+          const boost = cellBoost[i];
+          const cellBucket = boost > 0.52 ? 2 : boost > 0.2 ? 1 : 0;
+          if (cellBucket !== bucket) continue;
+          hasAny = true;
+
+          const cell = cells[i];
+          const cx = cellCx[i];
+          const cy = cellCy[i];
+          const R = cellR[i];
+
+          for (let g = 0; g < vesicleCount; g++) {
+            const ga =
+              (g / vesicleCount) * Math.PI * 2 +
+              cell.phase +
+              clock * 0.22 * (g % 2 === 0 ? 1 : -1);
+            const gd = R * (0.44 + ((g * 7) % 4) * 0.11);
+            const gx = cx + Math.cos(ga) * gd;
+            const gy = cy + Math.sin(ga) * gd;
+            const gr = (1.6 + (g % 3) * 1.15) * scaleFactor;
+            ctx.moveTo(gx + gr, gy);
+            ctx.arc(gx, gy, gr, 0, Math.PI * 2);
+          }
+        }
+
+        if (hasAny) {
+          ctx.fillStyle = VESICLE_BUCKET_STYLES[bucket];
+          ctx.fill();
+        }
+      }
+
+      // PASS 3 ('source-over'): Blit pre-rendered fibrous radiating nuclei
+      for (let i = 0; i < cellCount; i++) {
+        const cell = cells[i];
+        const nucDrawSize = (cellR[i] * 0.31) / 0.27;
+        const nucX = cellCx[i] + Math.sin(clock * 0.75 + cell.phase) * 3.2 * scaleFactor;
+        const nucY = cellCy[i] + Math.cos(clock * 0.62 + cell.phase) * 3.2 * scaleFactor;
+        ctx.drawImage(
           cell.isTarget ? targetNucSprite : normalNucSprite,
-          focusBoost,
-          isMobile,
+          nucX - nucDrawSize * 0.5,
+          nucY - nucDrawSize * 0.5,
+          nucDrawSize,
+          nucDrawSize,
         );
       }
 
-      // Single full-screen organic micro-grain & fiber pass instead of 80 per-cell ctx.clip() passes!
-      ctx.globalCompositeOperation = 'source-over';
+      // Single full-screen organic micro-grain & fiber pass
       if (fiberPattern) {
         ctx.fillStyle = fiberPattern;
         ctx.fillRect(0, 0, width, height);
@@ -382,6 +468,14 @@ export function CellColonyScene({
       wakeRef.current = null;
       if (animId) cancelAnimationFrame(animId);
       viewport.cleanup();
+      for (const sprite of cytoSprites) {
+        sprite.width = 0;
+        sprite.height = 0;
+      }
+      normalNucSprite.width = 0;
+      normalNucSprite.height = 0;
+      targetNucSprite.width = 0;
+      targetNucSprite.height = 0;
     };
   }, [targetPoint.x, targetPoint.y]);
 

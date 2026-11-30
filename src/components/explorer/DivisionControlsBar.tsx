@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ChevronDown,
@@ -8,6 +8,7 @@ import {
   Pause,
   Play,
 } from 'lucide-react';
+import { CELL_DIVISION } from '@/data/topics';
 import { useViewportProfile } from '@/hooks/useViewportProfile';
 
 export interface DivisionStepItem {
@@ -21,7 +22,6 @@ interface DivisionControlsBarProps {
   visible: boolean;
   divisionType: 'mitosis' | 'meiosis';
   divisionPhaseIndex: number;
-  divisionSteps: DivisionStepItem[];
   isDivisionPlaying: boolean;
   onPrevPhase: () => void;
   onNextPhase: () => void;
@@ -33,7 +33,6 @@ export function DivisionControlsBar({
   visible,
   divisionType,
   divisionPhaseIndex,
-  divisionSteps,
   isDivisionPlaying,
   onPrevPhase,
   onNextPhase,
@@ -42,6 +41,20 @@ export function DivisionControlsBar({
 }: DivisionControlsBarProps) {
   const { isCompactHeight } = useViewportProfile();
   const [divisionNotesOpen, setDivisionNotesOpen] = useState(() => !isCompactHeight);
+
+  const divisionSteps = useMemo<DivisionStepItem[]>(() => {
+    const interphase: DivisionStepItem = {
+      step: 0,
+      title: 'Interfase',
+      summary: 'G1, S e G2 — duplicação do DNA e preparo celular',
+      description: CELL_DIVISION.interphaseIntro,
+    };
+    const phases =
+      divisionType === 'mitosis'
+        ? CELL_DIVISION.mitosis.phases
+        : CELL_DIVISION.meiosis.phases;
+    return [interphase, ...phases];
+  }, [divisionType]);
 
   const currentDivisionStep = divisionSteps[divisionPhaseIndex] ?? divisionSteps[0];
 
@@ -95,6 +108,7 @@ export function DivisionControlsBar({
 
                 <button
                   type="button"
+                  aria-pressed={isDivisionPlaying}
                   onClick={onTogglePlaying}
                   className={`flex min-h-[42px] items-center justify-center gap-1.5 border px-3 font-mono text-[11px] font-semibold uppercase transition-colors ${
                     isDivisionPlaying
@@ -127,6 +141,7 @@ export function DivisionControlsBar({
 
                 <button
                   type="button"
+                  aria-expanded={divisionNotesOpen}
                   onClick={() => setDivisionNotesOpen((v) => !v)}
                   className="flex min-h-[42px] min-w-[42px] items-center justify-center border border-white/15 text-slate-400 hover:text-white"
                   aria-label="Alternar notas da fase"
@@ -147,6 +162,7 @@ export function DivisionControlsBar({
                   <button
                     key={step.title}
                     type="button"
+                    aria-current={active ? 'step' : undefined}
                     onClick={() => onSelectPhase(idx)}
                     className={`min-h-[34px] shrink-0 snap-start border px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider transition-all ${
                       active

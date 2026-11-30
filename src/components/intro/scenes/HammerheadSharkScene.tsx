@@ -65,6 +65,17 @@ export function HammerheadSharkScene({ swimming }: HammerheadSharkSceneProps) {
       blue: i % 2 === 0,
     }));
 
+    const segs = SHARK_CONFIG.spineSegments;
+    const spine = Array.from({ length: segs + 1 }, (_, i) => ({
+      x: 0,
+      y: 0,
+      angle: 0,
+      hw: 0,
+      t: i / segs,
+    }));
+    const leftPts = Array.from({ length: segs + 1 }, () => ({ x: 0, y: 0 }));
+    const rightPts = Array.from({ length: segs + 1 }, () => ({ x: 0, y: 0 }));
+
     let animId = 0;
     let lastTs = performance.now();
     let swimTime = 0;
@@ -125,22 +136,21 @@ export function HammerheadSharkScene({ swimming }: HammerheadSharkSceneProps) {
         );
       }
 
-      // 3. Kinematic Spine
+      // 3. Kinematic Spine (in-place update, zero per-frame array/object allocation)
       const sharkLen = Math.min(height * SHARK_CONFIG.baseLengthRatio, width * 0.92, 570);
       const startY = height * 0.5 - sharkLen * 0.46;
       const centerX = width * 0.5;
-      const segs = SHARK_CONFIG.spineSegments;
 
-      const spine: { x: number; y: number; angle: number; hw: number; t: number }[] = [];
       for (let i = 0; i <= segs; i++) {
-        const t = i / segs;
+        const node = spine[i];
+        const t = node.t;
         const amp =
           SHARK_CONFIG.headSway * (1 - t) +
           SHARK_CONFIG.tailWhip * Math.pow(t, 1.85) * (sharkLen / 500);
         const phase = swimTime * SHARK_CONFIG.swimFrequency - i * SHARK_CONFIG.waveSpatialFreq;
-        const x = centerX + Math.sin(phase) * amp;
-        const y = startY + t * sharkLen;
-        spine.push({ x, y, angle: 0, hw: getBodyHalfWidth(t, sharkLen), t });
+        node.x = centerX + Math.sin(phase) * amp;
+        node.y = startY + t * sharkLen;
+        node.hw = getBodyHalfWidth(t, sharkLen);
       }
 
       for (let i = 0; i <= segs; i++) {
@@ -239,13 +249,14 @@ export function HammerheadSharkScene({ swimming }: HammerheadSharkSceneProps) {
       ctx.fill();
 
       // 5. Volumetric Torso with Dermal Micro-Grain + Rippling Water Caustic Bands
-      const leftPts: { x: number; y: number }[] = [];
-      const rightPts: { x: number; y: number }[] = [];
-      for (const s of spine) {
+      for (let i = 0; i <= segs; i++) {
+        const s = spine[i];
         const nx = Math.cos(s.angle + Math.PI / 2);
         const ny = Math.sin(s.angle + Math.PI / 2);
-        leftPts.push({ x: s.x - nx * s.hw, y: s.y - ny * s.hw });
-        rightPts.push({ x: s.x + nx * s.hw, y: s.y + ny * s.hw });
+        leftPts[i].x = s.x - nx * s.hw;
+        leftPts[i].y = s.y - ny * s.hw;
+        rightPts[i].x = s.x + nx * s.hw;
+        rightPts[i].y = s.y + ny * s.hw;
       }
 
       ctx.save();
@@ -305,17 +316,24 @@ export function HammerheadSharkScene({ swimming }: HammerheadSharkSceneProps) {
         ctx.fillRect(centerX - sharkLen * 0.2, cy - sharkLen * 0.14, sharkLen * 0.4, sharkLen * 0.28);
       }
 
-      // Soft overhead specular dorsal highlight
-      ctx.save();
-      ctx.filter = 'blur(7px)';
+      // Soft overhead specular dorsal highlight (multi-pass translucent strokes, zero ctx.filter!)
       ctx.beginPath();
       ctx.moveTo(spine[0].x, spine[0].y);
       for (let i = 1; i < 16; i++) ctx.lineTo(spine[i].x, spine[i].y);
-      ctx.strokeStyle = 'rgba(248, 250, 252, 0.45)';
-      ctx.lineWidth = sharkLen * 0.032;
       ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.09)';
+      ctx.lineWidth = sharkLen * 0.084;
       ctx.stroke();
-      ctx.restore();
+
+      ctx.strokeStyle = 'rgba(241, 245, 249, 0.16)';
+      ctx.lineWidth = sharkLen * 0.054;
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(248, 250, 252, 0.28)';
+      ctx.lineWidth = sharkLen * 0.026;
+      ctx.stroke();
 
       // Subtle lateral gill slits
       for (const gIdx of [3.6, 4.1, 4.6, 5.1]) {

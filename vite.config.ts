@@ -28,11 +28,11 @@ export default defineConfig({
           }
           if (id.includes('/three/')) return 'three-core';
           if (id.includes('@react-three/') || id.includes('/three-stdlib/')) return 'r3f-drei';
+          if (id.includes('lucide-react')) return 'icons-ui';
           if (
             id.includes('framer-motion') ||
             id.includes('motion-dom') ||
-            id.includes('motion-utils') ||
-            id.includes('lucide-react')
+            id.includes('motion-utils')
           ) {
             return 'motion-ui';
           }

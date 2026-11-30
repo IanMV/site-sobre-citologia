@@ -32,6 +32,9 @@ export function DossierDrawer() {
       {activeDossier && (
         <motion.aside
           key={activeDossier}
+          role="dialog"
+          aria-modal="false"
+          aria-labelledby="dossier-drawer-title"
           initial={isMobile ? { opacity: 0, y: 90 } : { opacity: 0, x: 32 }}
           animate={{ opacity: 1, x: 0, y: 0 }}
           exit={isMobile ? { opacity: 0, y: 70 } : { opacity: 0, x: 24 }}
@@ -54,7 +57,10 @@ export function DossierDrawer() {
                 <span className="font-mono text-[10px] uppercase tracking-widest text-[#99ccff]">
                   ✦ DOSSIÊ DE INVESTIGAÇÃO
                 </span>
-                <h2 className="font-display text-base font-bold uppercase text-white sm:text-lg">
+                <h2
+                  id="dossier-drawer-title"
+                  className="font-display text-base font-bold uppercase text-white sm:text-lg"
+                >
                   {activeDossier === 'euk-prok' && 'Eucariontes × Procariontes'}
                   {activeDossier === 'junctions' && 'Junções Celulares'}
                   {activeDossier === 'references' && 'Arquivo de Referências'}

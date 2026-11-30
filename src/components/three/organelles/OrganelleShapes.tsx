@@ -1,6 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import {
+  useLysosomeGeometries,
+  usePeroxisomeGeometries,
+} from '@/components/three/organelles/sharedGeometries';
 
 const NO_RAYCAST = () => null;
 
@@ -29,6 +33,7 @@ const VACUOLE_BUBBLES: [number, number, number][] = [
 
 export function LysosomeMesh() {
   const enzymesRef = useRef<THREE.InstancedMesh>(null);
+  const geos = useLysosomeGeometries();
 
   useLayoutEffect(() => {
     if (!enzymesRef.current) return;
@@ -44,8 +49,7 @@ export function LysosomeMesh() {
 
   return (
     <group>
-      <mesh castShadow>
-        <sphereGeometry args={[0.25, 28, 22]} />
+      <mesh geometry={geos.outerSphere} castShadow>
         <meshStandardMaterial
           color="#ec4899"
           emissive="#db2777"
@@ -56,8 +60,7 @@ export function LysosomeMesh() {
           depthWrite={false}
         />
       </mesh>
-      <mesh raycast={NO_RAYCAST}>
-        <sphereGeometry args={[0.21, 18, 16]} />
+      <mesh geometry={geos.innerSphere} raycast={NO_RAYCAST}>
         <meshStandardMaterial
           color="#f472b6"
           transparent
@@ -67,10 +70,9 @@ export function LysosomeMesh() {
       </mesh>
       <instancedMesh
         ref={enzymesRef}
-        args={[undefined, undefined, LYSOSOME_ENZYMES.length]}
+        args={[geos.enzymeSphere, undefined, LYSOSOME_ENZYMES.length]}
         raycast={NO_RAYCAST}
       >
-        <sphereGeometry args={[1, 10, 10]} />
         <meshStandardMaterial
           color="#fce7f3"
           emissive="#f472b6"
@@ -84,6 +86,7 @@ export function LysosomeMesh() {
 
 export function PeroxisomeMesh() {
   const granulesRef = useRef<THREE.InstancedMesh>(null);
+  const geos = usePeroxisomeGeometries();
 
   useLayoutEffect(() => {
     if (!granulesRef.current) return;
@@ -98,8 +101,7 @@ export function PeroxisomeMesh() {
 
   return (
     <group>
-      <mesh castShadow>
-        <sphereGeometry args={[0.22, 26, 20]} />
+      <mesh geometry={geos.outerSphere} castShadow>
         <meshStandardMaterial
           color="#a855f7"
           emissive="#9333ea"
@@ -110,8 +112,11 @@ export function PeroxisomeMesh() {
           depthWrite={false}
         />
       </mesh>
-      <mesh rotation={[0.5, 0.6, 0.2]} raycast={NO_RAYCAST}>
-        <octahedronGeometry args={[0.105, 0]} />
+      <mesh
+        geometry={geos.coreOctahedron}
+        rotation={[0.5, 0.6, 0.2]}
+        raycast={NO_RAYCAST}
+      >
         <meshStandardMaterial
           color="#f3e8ff"
           emissive="#c084fc"
@@ -122,10 +127,9 @@ export function PeroxisomeMesh() {
       </mesh>
       <instancedMesh
         ref={granulesRef}
-        args={[undefined, undefined, PEROXISOME_GRANULES.length]}
+        args={[geos.granuleSphere, undefined, PEROXISOME_GRANULES.length]}
         raycast={NO_RAYCAST}
       >
-        <sphereGeometry args={[0.022, 8, 8]} />
         <meshStandardMaterial color="#e9d5ff" emissive="#a855f7" emissiveIntensity={0.5} />
       </instancedMesh>
     </group>
@@ -240,7 +244,12 @@ export function RibosomesMesh({ positions }: { positions: [number, number, numbe
 export function NucleoidMesh() {
   return (
     <group>
-      <mesh rotation={[0.3, 0.4, 0.1]} castShadow>
+      {/* Low-poly bounding hit-proxy (140 triangles instead of 2,400!) */}
+      <mesh scale={[1.05, 0.88, 0.88]} userData={{ hitProxy: true }}>
+        <sphereGeometry args={[0.72, 10, 8]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
+      </mesh>
+      <mesh rotation={[0.3, 0.4, 0.1]} castShadow raycast={NO_RAYCAST}>
         <torusKnotGeometry args={[0.62, 0.058, 100, 12, 3, 5]} />
         <meshStandardMaterial
           color="#f59e0b"
@@ -321,7 +330,16 @@ export function FlagellumMesh() {
 
   return (
     <group>
-      <mesh position={[0, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
+      {/* Static low-poly capsule hit-proxy along the spinning flagellum (96 triangles instead of 1,280!) */}
+      <mesh
+        position={[1.55, 0, 0]}
+        rotation={[0, 0, Math.PI / 2]}
+        userData={{ hitProxy: true }}
+      >
+        <capsuleGeometry args={[0.3, 2.65, 4, 8]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
+      </mesh>
+      <mesh position={[0, 0, 0]} rotation={[0, Math.PI / 2, 0]} raycast={NO_RAYCAST}>
         <torusGeometry args={[0.13, 0.032, 10, 20]} />
         <meshStandardMaterial
           color="#6ee7b7"
@@ -336,7 +354,7 @@ export function FlagellumMesh() {
       </mesh>
 
       <group ref={rotorRef}>
-        <mesh geometry={tubeGeo}>
+        <mesh geometry={tubeGeo} raycast={NO_RAYCAST}>
           <meshStandardMaterial
             color="#34d399"
             emissive="#10b981"

@@ -13,7 +13,8 @@ import {
   PlayCircle,
   X,
 } from 'lucide-react';
-import { CELL_METADATA, getOrganellesByCell, ORGANELLES } from '@/data/organelles';
+import { CELL_METADATA, getOrganellesByCell } from '@/data/organelleIndex';
+import { ORGANELLES } from '@/data/organelles';
 import { useCellStore } from '@/store/useCellStore';
 import { useViewportProfile } from '@/hooks/useViewportProfile';
 
@@ -103,6 +104,9 @@ export function OrganellePanel() {
       {organelle && (
         <motion.aside
           key="organelle-panel"
+          role="dialog"
+          aria-modal="false"
+          aria-labelledby="organelle-panel-title"
           initial={isMobile ? { opacity: 0, y: 90 } : { opacity: 0, x: 32 }}
           animate={{ opacity: 1, x: 0, y: 0 }}
           exit={isMobile ? { opacity: 0, y: 70 } : { opacity: 0, x: 24 }}
@@ -142,7 +146,10 @@ export function OrganellePanel() {
                     className="h-2.5 w-2.5 shrink-0"
                     style={{ backgroundColor: organelle.color }}
                   />
-                  <h2 className="truncate font-display text-base font-bold uppercase tracking-wide text-white sm:text-lg">
+                  <h2
+                    id="organelle-panel-title"
+                    className="truncate font-display text-base font-bold uppercase tracking-wide text-white sm:text-lg"
+                  >
                     {organelle.name}
                   </h2>
                 </div>
@@ -241,6 +248,7 @@ export function OrganellePanel() {
                     >
                       <button
                         type="button"
+                        aria-expanded={isOpen}
                         onClick={() => setOpenDetailIdx(isOpen ? null : idx)}
                         className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left font-mono text-xs font-semibold uppercase text-white hover:bg-white/5"
                       >

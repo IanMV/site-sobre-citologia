@@ -3,7 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows, Float, OrbitControls } from '@react-three/drei';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import * as THREE from 'three';
-import { CELL_METADATA, ORGANELLES } from '@/data/organelles';
+import { CELL_METADATA, ORGANELLE_INDEX } from '@/data/organelleIndex';
 import { useCellStore } from '@/store/useCellStore';
 import { useViewportProfile } from '@/hooks/useViewportProfile';
 import { AnimalCell3D } from '@/components/three/cells/AnimalCell3D';
@@ -78,10 +78,10 @@ function CameraRig({
     }
 
     const hasFocus = Boolean(
-      selectedOrganelle && ORGANELLES[selectedOrganelle].cameraTargets[cellType],
+      selectedOrganelle && ORGANELLE_INDEX[selectedOrganelle].cameraTargets[cellType],
     );
     const focus = hasFocus
-      ? ORGANELLES[selectedOrganelle!].cameraTargets[cellType]!
+      ? ORGANELLE_INDEX[selectedOrganelle!].cameraTargets[cellType]!
       : CELL_METADATA[cellType].defaultCamera;
 
     const pos = new THREE.Vector3(...focus.position);
@@ -256,11 +256,26 @@ function ActiveScene({
 export function CellCanvas({ paused = false }: CellCanvasProps) {
   const selectOrganelle = useCellStore((s) => s.selectOrganelle);
   const { isMobile, isPortrait, reducedMotion } = useViewportProfile();
+  const [isPageHidden, setIsPageHidden] = useState(
+    () => typeof document !== 'undefined' && document.hidden,
+  );
+
+  useEffect(() => {
+    const onVisibilityChange = () => setIsPageHidden(document.hidden);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+  }, []);
+
+  const shouldDemandLoop = paused || isPageHidden;
 
   return (
-    <div className="relative h-full w-full touch-none">
+    <div
+      role="region"
+      aria-label="Visualizador 3D interativo de citologia"
+      className="relative h-full w-full touch-none"
+    >
       <Canvas
-        frameloop={paused ? 'demand' : 'always'}
+        frameloop={shouldDemandLoop ? 'demand' : 'always'}
         shadows={!isMobile}
         dpr={isMobile ? [1, 1.25] : [1, 2]}
         camera={{ position: [0, 3.6, isPortrait ? 11.2 : 8.2], fov: isPortrait ? 45 : 42 }}
@@ -270,17 +285,22 @@ export function CellCanvas({ paused = false }: CellCanvasProps) {
         <color attach="background" args={['#020306']} />
         <fog attach="fog" args={['#020306', 14, 28]} />
 
-        <hemisphereLight args={['#99ccff', '#020617', 0.72]} />
-        <ambientLight intensity={0.3} />
+        <hemisphereLight args={['#b4d8ff', '#0f172a', 0.98]} />
         <directionalLight
           position={[4, 9, 5]}
           intensity={1.55}
           color="#f8fafc"
           castShadow={!isMobile}
+          shadow-mapSize={[512, 512]}
+          shadow-camera-near={2}
+          shadow-camera-far={16}
+          shadow-camera-left={-3.8}
+          shadow-camera-right={3.8}
+          shadow-camera-top={3.8}
+          shadow-camera-bottom={-3.8}
         />
-        <directionalLight position={[-7, -3, -5]} intensity={0.95} color="#2563eb" />
-        <pointLight position={[0, 4.5, 3]} intensity={0.75} color="#99ccff" />
-        <pointLight position={[-4, -2, 4]} intensity={0.55} color="#1d4ed8" />
+        <directionalLight position={[-7, -3, -5]} intensity={1.08} color="#2563eb" />
+        <pointLight position={[-1.2, 2.8, 3.8]} intensity={1.05} color="#7dd3fc" />
 
         <Suspense fallback={<Model3DFallback />}>
           <ActiveScene isMobile={isMobile} reducedMotion={reducedMotion} />

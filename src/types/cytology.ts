@@ -35,21 +35,26 @@ export interface CameraFocus {
   target: [number, number, number];
 }
 
-export interface OrganelleData {
+export interface OrganelleSummary {
   id: OrganelleId;
   name: string;
   shortName?: string;
   subtitle: string;
   color: string;
+  presentIn: CellType[];
+  cameraTargets: Partial<Record<CellType, CameraFocus>>;
+}
+
+export interface OrganelleContent {
   summary: string;
   keyFunctions: string[];
-  presentIn: CellType[];
   paragraphs: string[];
   details?: OrganelleDetail[];
   youtubeIds?: string[];
   glossaryLinks?: GlossaryLink[];
-  cameraTargets: Partial<Record<CellType, CameraFocus>>;
 }
+
+export interface OrganelleData extends OrganelleSummary, OrganelleContent {}
 
 export interface CellMeta {
   id: CellType;

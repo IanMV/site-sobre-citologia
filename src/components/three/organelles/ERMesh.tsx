@@ -7,7 +7,7 @@ export function RoughERMesh() {
   const riboLargeRef = useRef<THREE.InstancedMesh>(null);
   const riboSmallRef = useRef<THREE.InstancedMesh>(null);
 
-  const { cisternaeGeos, bridges, ribosomeOffsets } = useMemo(() => {
+  const { cisternaeGeos, bridges, ribosomeOffsets, hitProxyGeo } = useMemo(() => {
     const geos: THREE.TubeGeometry[] = [];
     const bridgeGeos: THREE.TubeGeometry[] = [];
     const pts: [number, number, number][] = [];
@@ -67,15 +67,34 @@ export function RoughERMesh() {
       }
     });
 
-    return { cisternaeGeos: geos, bridges: bridgeGeos, ribosomeOffsets: pts };
+    const proxyPts: THREE.Vector3[] = [];
+    for (let i = 0; i <= 8; i++) {
+      const a = THREE.MathUtils.lerp(-0.84, 0.98, i / 8);
+      proxyPts.push(new THREE.Vector3(Math.cos(a) * 1.24, 0.09, Math.sin(a) * 1.24));
+    }
+    const proxyGeo = new THREE.TubeGeometry(
+      new THREE.CatmullRomCurve3(proxyPts),
+      8,
+      0.26,
+      5,
+      false,
+    );
+
+    return {
+      cisternaeGeos: geos,
+      bridges: bridgeGeos,
+      ribosomeOffsets: pts,
+      hitProxyGeo: proxyGeo,
+    };
   }, []);
 
   useEffect(() => {
     return () => {
       cisternaeGeos.forEach((g) => g.dispose());
       bridges.forEach((g) => g.dispose());
+      hitProxyGeo.dispose();
     };
-  }, [cisternaeGeos, bridges]);
+  }, [cisternaeGeos, bridges, hitProxyGeo]);
 
   useLayoutEffect(() => {
     if (!riboLargeRef.current || !riboSmallRef.current) return;
@@ -95,8 +114,19 @@ export function RoughERMesh() {
 
   return (
     <group>
+      {/* Low-poly curved hit-proxy (80 triangles instead of 3,840!) */}
+      <mesh geometry={hitProxyGeo} scale={[1, 1.45, 1]} userData={{ hitProxy: true }}>
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
+      </mesh>
+
       {cisternaeGeos.map((geo, idx) => (
-        <mesh key={idx} geometry={geo} scale={[1, 1.45, 1]} castShadow>
+        <mesh
+          key={idx}
+          geometry={geo}
+          scale={[1, 1.45, 1]}
+          castShadow
+          raycast={NO_RAYCAST}
+        >
           <meshStandardMaterial
             color="#0891b2"
             emissive="#06b6d4"
@@ -202,8 +232,14 @@ export function SmoothERMesh() {
 
   return (
     <group>
+      {/* Fast bounding sphere hit-proxy (140 triangles instead of 2,800!) */}
+      <mesh userData={{ hitProxy: true }}>
+        <sphereGeometry args={[0.44, 10, 8]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
+      </mesh>
+
       {tubes.map((geo, idx) => (
-        <mesh key={idx} geometry={geo} castShadow>
+        <mesh key={idx} geometry={geo} castShadow raycast={NO_RAYCAST}>
           <meshStandardMaterial
             color="#14b8a6"
             emissive="#0d9488"

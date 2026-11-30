@@ -17,7 +17,7 @@ export function GolgiMesh() {
   const vesicleShellsRef = useRef<THREE.InstancedMesh>(null);
   const vesicleCoresRef = useRef<THREE.InstancedMesh>(null);
 
-  const { cisternae, endBulbs } = useMemo(() => {
+  const { cisternae, endBulbs, hitProxyGeo } = useMemo(() => {
     const configs = [
       { y: -0.28, radius: 0.4, arc: Math.PI * 0.66, thickness: 0.044 },
       { y: -0.17, radius: 0.46, arc: Math.PI * 0.74, thickness: 0.048 },
@@ -54,14 +54,29 @@ export function GolgiMesh() {
       );
     });
 
-    return { cisternae: geos, endBulbs: bulbs };
+    const proxyPts: THREE.Vector3[] = [];
+    const halfArc = Math.PI * 0.42;
+    for (let i = 0; i <= 8; i++) {
+      const a = THREE.MathUtils.lerp(-halfArc, halfArc, i / 8);
+      proxyPts.push(new THREE.Vector3(Math.cos(a) * 0.46, 0, Math.sin(a) * 0.46));
+    }
+    const proxyGeo = new THREE.TubeGeometry(
+      new THREE.CatmullRomCurve3(proxyPts),
+      8,
+      0.24,
+      5,
+      false,
+    );
+
+    return { cisternae: geos, endBulbs: bulbs, hitProxyGeo: proxyGeo };
   }, []);
 
   useEffect(() => {
     return () => {
       cisternae.forEach((g) => g.dispose());
+      hitProxyGeo.dispose();
     };
-  }, [cisternae]);
+  }, [cisternae, hitProxyGeo]);
 
   useLayoutEffect(() => {
     const dummy = new THREE.Object3D();
@@ -94,9 +109,20 @@ export function GolgiMesh() {
 
   return (
     <group rotation={[0, -Math.PI / 2, 0]}>
+      {/* Low-poly arched hit-proxy (80 triangles instead of 5,184!) */}
+      <mesh geometry={hitProxyGeo} userData={{ hitProxy: true }}>
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
+      </mesh>
+
       {/* Smooth Arched Cisternae */}
       {cisternae.map((geo, idx) => (
-        <mesh key={idx} geometry={geo} scale={[1, 0.72, 1]} castShadow>
+        <mesh
+          key={idx}
+          geometry={geo}
+          scale={[1, 0.72, 1]}
+          castShadow
+          raycast={NO_RAYCAST}
+        >
           <meshStandardMaterial
             color="#eab308"
             emissive="#ca8a04"

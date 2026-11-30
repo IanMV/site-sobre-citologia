@@ -235,6 +235,13 @@ export function SharkScalesScene({
       wakeRef.current = null;
       if (animId) cancelAnimationFrame(animId);
       viewport.cleanup();
+      if (lut) {
+        for (const sprite of lut.sprites) {
+          sprite.width = 0;
+          sprite.height = 0;
+        }
+        lut = null;
+      }
     };
   }, []);
 

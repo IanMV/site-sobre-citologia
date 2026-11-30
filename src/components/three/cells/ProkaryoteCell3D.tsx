@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { OrganelleWrapper } from '@/components/three/OrganelleWrapper';
 import {
@@ -8,6 +8,25 @@ import {
   RibosomesMesh,
 } from '@/components/three/organelles/OrganelleShapes';
 import { useCellStore } from '@/store/useCellStore';
+
+const NO_RAYCAST = () => null;
+
+const RIBOSOME_POSITIONS: [number, number, number][] = [
+  [-1.4, 0.3, 0.5],
+  [-1.1, -0.4, 0.6],
+  [-0.7, 0.6, -0.4],
+  [0.8, 0.5, 0.5],
+  [1.2, -0.3, 0.45],
+  [1.5, 0.25, -0.3],
+  [0.4, -0.65, 0.4],
+  [-0.2, 0.7, 0.55],
+  [0.9, -0.5, -0.5],
+  [-1.5, -0.1, -0.4],
+  [1.7, -0.1, 0.2],
+  [-0.9, -0.55, -0.45],
+  [0.2, 0.5, -0.65],
+  [1.35, 0.55, 0.15],
+];
 
 function BacterialPili() {
   const piliRef = useRef<THREE.InstancedMesh>(null);
@@ -38,7 +57,7 @@ function BacterialPili() {
   }, []);
 
   return (
-    <instancedMesh ref={piliRef} args={[undefined, undefined, count]}>
+    <instancedMesh ref={piliRef} args={[undefined, undefined, count]} raycast={NO_RAYCAST}>
       <cylinderGeometry args={[0.012, 0.022, 0.32, 6]} />
       <meshStandardMaterial
         color="#fcd34d"
@@ -54,47 +73,54 @@ function BacterialPili() {
 export function ProkaryoteCell3D() {
   const cutawayMode = useCellStore((s) => s.cutawayMode);
 
-  const ribosomePositions = useMemo<[number, number, number][]>(
-    () => [
-      [-1.4, 0.3, 0.5],
-      [-1.1, -0.4, 0.6],
-      [-0.7, 0.6, -0.4],
-      [0.8, 0.5, 0.5],
-      [1.2, -0.3, 0.45],
-      [1.5, 0.25, -0.3],
-      [0.4, -0.65, 0.4],
-      [-0.2, 0.7, 0.55],
-      [0.9, -0.5, -0.5],
-      [-1.5, -0.1, -0.4],
-      [1.7, -0.1, 0.2],
-      [-0.9, -0.55, -0.45],
-      [0.2, 0.5, -0.65],
-      [1.35, 0.55, 0.15],
-    ],
+  const shellGeos = useMemo(
+    () => ({
+      cutawayWall: new THREE.CylinderGeometry(
+        1.35,
+        1.35,
+        3.4,
+        36,
+        1,
+        false,
+        Math.PI * 0.2,
+        Math.PI * 1.45,
+      ),
+      fullWall: new THREE.CylinderGeometry(1.35, 1.35, 3.4, 36, 1, false),
+      endCapSphere: new THREE.SphereGeometry(1.35, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2),
+      cutawayMembrane: new THREE.CylinderGeometry(
+        1.18,
+        1.18,
+        3.25,
+        28,
+        1,
+        true,
+        Math.PI * 0.2,
+        Math.PI * 1.45,
+      ),
+      fullMembrane: new THREE.CylinderGeometry(1.18, 1.18, 3.25, 28, 1, true),
+    }),
     [],
   );
+
+  useEffect(() => {
+    return () => {
+      shellGeos.cutawayWall.dispose();
+      shellGeos.fullWall.dispose();
+      shellGeos.endCapSphere.dispose();
+      shellGeos.cutawayMembrane.dispose();
+      shellGeos.fullMembrane.dispose();
+    };
+  }, [shellGeos]);
 
   return (
     <group position={[-0.6, 0, 0]}>
       {/* Bacterial Cell Wall (Bacillus capsule in cutaway) */}
-      <OrganelleWrapper
-        id="parede-celular"
-        disableHoverScale
-        labelOffset={[0, -1.65, 0]}
-      >
-        <mesh rotation={[0, 0, Math.PI / 2]} receiveShadow>
-          <cylinderGeometry
-            args={[
-              1.35,
-              1.35,
-              3.4,
-              36,
-              1,
-              false,
-              cutawayMode ? Math.PI * 0.2 : 0,
-              cutawayMode ? Math.PI * 1.45 : Math.PI * 2,
-            ]}
-          />
+      <OrganelleWrapper id="parede-celular" disableHoverScale>
+        <mesh
+          geometry={cutawayMode ? shellGeos.cutawayWall : shellGeos.fullWall}
+          rotation={[0, 0, Math.PI / 2]}
+          receiveShadow
+        >
           <meshPhysicalMaterial
             color="#d97706"
             emissive="#b45309"
@@ -108,9 +134,12 @@ export function ProkaryoteCell3D() {
           />
         </mesh>
         <BacterialPili />
-        {/* Rounded end caps */}
-        <mesh position={[-1.7, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
-          <sphereGeometry args={[1.35, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2]} />
+        {/* Rounded end caps sharing 1 hemisphere geometry */}
+        <mesh
+          geometry={shellGeos.endCapSphere}
+          position={[-1.7, 0, 0]}
+          rotation={[0, 0, Math.PI / 2]}
+        >
           <meshStandardMaterial
             color="#d97706"
             emissive="#b45309"
@@ -122,8 +151,11 @@ export function ProkaryoteCell3D() {
             depthWrite={false}
           />
         </mesh>
-        <mesh position={[1.7, 0, 0]} rotation={[0, 0, -Math.PI / 2]}>
-          <sphereGeometry args={[1.35, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2]} />
+        <mesh
+          geometry={shellGeos.endCapSphere}
+          position={[1.7, 0, 0]}
+          rotation={[0, 0, -Math.PI / 2]}
+        >
           <meshStandardMaterial
             color="#d97706"
             emissive="#b45309"
@@ -138,24 +170,11 @@ export function ProkaryoteCell3D() {
       </OrganelleWrapper>
 
       {/* Inner Plasma Membrane */}
-      <OrganelleWrapper
-        id="membrana-plasmatica"
-        disableHoverScale
-        labelOffset={[-1.8, -1.35, 0.8]}
-      >
-        <mesh rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry
-            args={[
-              1.18,
-              1.18,
-              3.25,
-              28,
-              1,
-              true,
-              cutawayMode ? Math.PI * 0.2 : 0,
-              cutawayMode ? Math.PI * 1.45 : Math.PI * 2,
-            ]}
-          />
+      <OrganelleWrapper id="membrana-plasmatica" disableHoverScale>
+        <mesh
+          geometry={cutawayMode ? shellGeos.cutawayMembrane : shellGeos.fullMembrane}
+          rotation={[0, 0, Math.PI / 2]}
+        >
           <meshStandardMaterial
             color="#38bdf8"
             emissive="#0284c7"
@@ -170,7 +189,7 @@ export function ProkaryoteCell3D() {
       </OrganelleWrapper>
 
       {/* Cytoplasm translucent interior */}
-      <OrganelleWrapper id="citoplasma" disableHoverScale labelOffset={[-0.2, -1.1, 1.1]}>
+      <OrganelleWrapper id="citoplasma" disableHoverScale>
         <mesh rotation={[0, 0, Math.PI / 2]}>
           <cylinderGeometry
             args={[1.12, 1.12, 3.1, 24, 1, false, Math.PI * 0.35, Math.PI * 1.15]}
@@ -188,35 +207,22 @@ export function ProkaryoteCell3D() {
       </OrganelleWrapper>
 
       {/* Nucleoid (Circular DNA region without nuclear envelope) */}
-      <OrganelleWrapper
-        id="nucleoide"
-        position={[-0.2, 0.1, 0]}
-        labelOffset={[0, 0.95, 0]}
-      >
+      <OrganelleWrapper id="nucleoide" position={[-0.2, 0.1, 0]}>
         <NucleoidMesh />
       </OrganelleWrapper>
 
       {/* Plasmids (extra DNA rings) */}
-      <OrganelleWrapper
-        id="plasmideos"
-        position={[1.3, 0.25, 0.35]}
-        labelOffset={[0, 0.55, 0]}
-      >
+      <OrganelleWrapper id="plasmideos" position={[1.3, 0.25, 0.35]}>
         <PlasmidsMesh />
       </OrganelleWrapper>
 
       {/* Ribosomes (only organelle present in prokaryotes) */}
-      <OrganelleWrapper id="ribossomos" disableHoverScale labelOffset={[0.8, 0.8, 0.5]}>
-        <RibosomesMesh positions={ribosomePositions} />
+      <OrganelleWrapper id="ribossomos" disableHoverScale>
+        <RibosomesMesh positions={RIBOSOME_POSITIONS} />
       </OrganelleWrapper>
 
       {/* Bacterial Flagellum */}
-      <OrganelleWrapper
-        id="flagelo"
-        position={[3.0, 0, 0]}
-        labelOffset={[1.2, 0.55, 0]}
-        disableHoverScale
-      >
+      <OrganelleWrapper id="flagelo" position={[3.0, 0, 0]} disableHoverScale>
         <FlagellumMesh />
       </OrganelleWrapper>
     </group>

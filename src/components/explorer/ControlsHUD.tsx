@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   BookOpen,
@@ -12,12 +12,21 @@ import {
   Microscope,
   RotateCcw,
 } from 'lucide-react';
-import { CELL_METADATA, getOrganellesByCell, ORGANELLES } from '@/data/organelles';
-import { CELL_DIVISION } from '@/data/topics';
+import { CELL_METADATA, getOrganellesByCell, ORGANELLE_INDEX } from '@/data/organelleIndex';
 import { useCellStore } from '@/store/useCellStore';
-import { OrganelleIndexModal } from '@/components/explorer/OrganelleIndexModal';
-import { DivisionControlsBar } from '@/components/explorer/DivisionControlsBar';
 import type { CellType } from '@/types/cytology';
+
+const OrganelleIndexModal = lazy(() =>
+  import('@/components/explorer/OrganelleIndexModal').then((m) => ({
+    default: m.OrganelleIndexModal,
+  })),
+);
+
+const DivisionControlsBar = lazy(() =>
+  import('@/components/explorer/DivisionControlsBar').then((m) => ({
+    default: m.DivisionControlsBar,
+  })),
+);
 
 const CELL_TYPES: CellType[] = ['animal', 'plant', 'prokaryote'];
 
@@ -55,7 +64,7 @@ function FourPointStar({ className = 'h-3 w-3' }: { className?: string }) {
 
 function DesktopHoverReadout() {
   const hoveredOrganelle = useCellStore((s) => s.hoveredOrganelle);
-  const hoveredMeta = hoveredOrganelle ? ORGANELLES[hoveredOrganelle] : null;
+  const hoveredMeta = hoveredOrganelle ? ORGANELLE_INDEX[hoveredOrganelle] : null;
 
   return (
     <div className="pointer-events-none absolute inset-x-0 bottom-4 z-10 hidden justify-center px-4 md:flex">
@@ -123,6 +132,16 @@ export function ControlsHUD({ onReplayIntro }: { onReplayIntro?: () => void }) {
   const [indexOpen, setIndexOpen] = useState(false);
   const [dossierMenuOpen, setDossierMenuOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [indexChunkLoaded, setIndexChunkLoaded] = useState(false);
+  const [divisionChunkLoaded, setDivisionChunkLoaded] = useState(false);
+
+  useEffect(() => {
+    if (indexOpen) setIndexChunkLoaded(true);
+  }, [indexOpen]);
+
+  useEffect(() => {
+    if (viewMode === 'division') setDivisionChunkLoaded(true);
+  }, [viewMode]);
 
   useEffect(() => {
     if (viewMode !== 'division' || !isDivisionPlaying) return;
@@ -132,33 +151,19 @@ export function ControlsHUD({ onReplayIntro }: { onReplayIntro?: () => void }) {
     return () => window.clearInterval(id);
   }, [viewMode, isDivisionPlaying, nextDivisionPhase]);
 
+  const allCellOrganelles = useMemo(() => getOrganellesByCell(cellType), [cellType]);
+
   const organelles = useMemo(() => {
-    const list = getOrganellesByCell(cellType);
-    if (!query.trim()) return list;
+    if (!query.trim()) return allCellOrganelles;
     const q = query.toLowerCase();
-    return list.filter(
+    return allCellOrganelles.filter(
       (o) =>
         o.name.toLowerCase().includes(q) ||
         o.shortName?.toLowerCase().includes(q) ||
         o.subtitle.toLowerCase().includes(q),
     );
-  }, [cellType, query]);
+  }, [allCellOrganelles, query]);
 
-  const divisionSteps = useMemo(() => {
-    const interphase = {
-      step: 0,
-      title: 'Interfase',
-      summary: 'G1, S e G2 — duplicação do DNA e preparo celular',
-      description: CELL_DIVISION.interphaseIntro,
-    };
-    const phases =
-      divisionType === 'mitosis'
-        ? CELL_DIVISION.mitosis.phases
-        : CELL_DIVISION.meiosis.phases;
-    return [interphase, ...phases];
-  }, [divisionType]);
-
-  const allCellOrganelles = useMemo(() => getOrganellesByCell(cellType), [cellType]);
   const inspectedInCell = useMemo(
     () =>
       allCellOrganelles.filter((o) => inspectedOrganelles.includes(o.id)).length,
@@ -253,6 +258,7 @@ export function ControlsHUD({ onReplayIntro }: { onReplayIntro?: () => void }) {
           <div className="grid grid-cols-2 gap-1 md:flex">
             <button
               type="button"
+              aria-pressed={viewMode === 'specimen'}
               onClick={() => {
                 setViewMode('specimen');
                 setDossierMenuOpen(false);
@@ -272,6 +278,7 @@ export function ControlsHUD({ onReplayIntro }: { onReplayIntro?: () => void }) {
             </button>
             <button
               type="button"
+              aria-pressed={viewMode === 'division'}
               onClick={() => {
                 setViewMode('division');
                 setDossierMenuOpen(false);
@@ -305,6 +312,7 @@ export function ControlsHUD({ onReplayIntro }: { onReplayIntro?: () => void }) {
                   <button
                     key={type}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => setCellType(type)}
                     className={`relative flex min-h-[34px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider transition-colors md:min-h-0 md:flex-none md:py-1.5 md:text-[11px] ${
                       active ? 'text-white' : 'text-slate-400 hover:text-slate-200'
@@ -328,6 +336,7 @@ export function ControlsHUD({ onReplayIntro }: { onReplayIntro?: () => void }) {
               <>
                 <button
                   type="button"
+                  aria-pressed={divisionType === 'mitosis'}
                   onClick={() => setDivisionType('mitosis')}
                   className={`relative min-h-[34px] flex-1 px-3 py-1 font-mono text-[10px] uppercase tracking-wider transition-colors md:min-h-0 md:flex-none md:py-1.5 md:text-[11px] ${
                     divisionType === 'mitosis' ? 'text-white' : 'text-slate-400 hover:text-white'
@@ -344,6 +353,7 @@ export function ControlsHUD({ onReplayIntro }: { onReplayIntro?: () => void }) {
                 </button>
                 <button
                   type="button"
+                  aria-pressed={divisionType === 'meiosis'}
                   onClick={() => setDivisionType('meiosis')}
                   className={`relative min-h-[34px] flex-1 px-3 py-1 font-mono text-[10px] uppercase tracking-wider transition-colors md:min-h-0 md:flex-none md:py-1.5 md:text-[11px] ${
                     divisionType === 'meiosis'
@@ -371,6 +381,7 @@ export function ControlsHUD({ onReplayIntro }: { onReplayIntro?: () => void }) {
         {viewMode === 'specimen' && (
           <button
             type="button"
+            aria-expanded={indexOpen}
             onClick={() => setIndexOpen((v) => !v)}
             title="Índice de organelas"
             className={`flex items-center gap-2 border px-2.5 py-2 font-mono text-[11px] uppercase tracking-wider backdrop-blur-md transition-all ${
@@ -380,13 +391,14 @@ export function ControlsHUD({ onReplayIntro }: { onReplayIntro?: () => void }) {
             }`}
           >
             <List className="h-3.5 w-3.5" />
-            <span>Evidências ({getOrganellesByCell(cellType).length})</span>
+            <span>Evidências ({allCellOrganelles.length})</span>
           </button>
         )}
 
         {viewMode === 'specimen' && (
           <button
             type="button"
+            aria-pressed={cutawayMode}
             onClick={toggleCutaway}
             title={cutawayMode ? 'Ver membrana inteira' : 'Ver corte transversal'}
             className={`flex items-center gap-2 border px-2.5 py-2 font-mono text-[11px] uppercase tracking-wider backdrop-blur-md transition-all ${
@@ -414,6 +426,7 @@ export function ControlsHUD({ onReplayIntro }: { onReplayIntro?: () => void }) {
 
         <button
           type="button"
+          aria-pressed={activeDossier === 'euk-prok'}
           onClick={() => setActiveDossier('euk-prok')}
           className={`flex items-center gap-2 border px-2.5 py-2 font-mono text-[11px] uppercase tracking-wider backdrop-blur-md transition-all ${
             activeDossier === 'euk-prok'
@@ -427,6 +440,7 @@ export function ControlsHUD({ onReplayIntro }: { onReplayIntro?: () => void }) {
 
         <button
           type="button"
+          aria-pressed={activeDossier === 'junctions'}
           onClick={() => setActiveDossier('junctions')}
           className={`flex items-center gap-2 border px-2.5 py-2 font-mono text-[11px] uppercase tracking-wider backdrop-blur-md transition-all ${
             activeDossier === 'junctions'
@@ -440,6 +454,7 @@ export function ControlsHUD({ onReplayIntro }: { onReplayIntro?: () => void }) {
 
         <button
           type="button"
+          aria-pressed={activeDossier === 'references'}
           onClick={() => setActiveDossier('references')}
           className={`flex items-center gap-2 border px-2.5 py-2 font-mono text-[11px] uppercase tracking-wider backdrop-blur-md transition-all ${
             activeDossier === 'references'
@@ -552,6 +567,7 @@ export function ControlsHUD({ onReplayIntro }: { onReplayIntro?: () => void }) {
 
               <button
                 type="button"
+                aria-pressed={cutawayMode}
                 onClick={toggleCutaway}
                 className={`flex min-h-[46px] flex-col items-center justify-center gap-1 font-mono text-[10px] uppercase active:bg-white/10 ${
                   cutawayMode ? 'bg-[#3b82f6]/15 text-[#99ccff]' : 'text-slate-300'
@@ -572,6 +588,7 @@ export function ControlsHUD({ onReplayIntro }: { onReplayIntro?: () => void }) {
 
               <button
                 type="button"
+                aria-expanded={dossierMenuOpen}
                 onClick={() => setDossierMenuOpen((v) => !v)}
                 className={`flex min-h-[46px] flex-col items-center justify-center gap-1 font-mono text-[10px] uppercase active:bg-white/10 ${
                   dossierMenuOpen ? 'bg-white text-black' : 'text-slate-200'
@@ -586,41 +603,48 @@ export function ControlsHUD({ onReplayIntro }: { onReplayIntro?: () => void }) {
       </AnimatePresence>
 
       {/* Collapsible Organelle Evidence Index */}
-      <OrganelleIndexModal
-        open={indexOpen && viewMode === 'specimen'}
-        cellName={activeMeta.name}
-        organelles={organelles}
-        totalCount={allCellOrganelles.length}
-        inspectedCount={inspectedInCell}
-        selectedOrganelle={selectedOrganelle}
-        inspectedOrganelles={inspectedOrganelles}
-        query={query}
-        onQueryChange={setQuery}
-        onSelectOrganelle={selectOrganelle}
-        onClose={() => setIndexOpen(false)}
-      />
+      {(indexChunkLoaded || (indexOpen && viewMode === 'specimen')) && (
+        <Suspense fallback={null}>
+          <OrganelleIndexModal
+            open={indexOpen && viewMode === 'specimen'}
+            cellName={activeMeta.name}
+            organelles={organelles}
+            totalCount={allCellOrganelles.length}
+            inspectedCount={inspectedInCell}
+            selectedOrganelle={selectedOrganelle}
+            inspectedOrganelles={inspectedOrganelles}
+            query={query}
+            onQueryChange={setQuery}
+            onSelectOrganelle={selectOrganelle}
+            onClose={() => setIndexOpen(false)}
+          />
+        </Suspense>
+      )}
 
       {/* Bottom Interactive Cell Division Player */}
-      <DivisionControlsBar
-        visible={viewMode === 'division'}
-        divisionType={divisionType}
-        divisionPhaseIndex={divisionPhaseIndex}
-        divisionSteps={divisionSteps}
-        isDivisionPlaying={isDivisionPlaying}
-        onPrevPhase={() => {
-          setDivisionPlaying(false);
-          prevDivisionPhase();
-        }}
-        onNextPhase={() => {
-          setDivisionPlaying(false);
-          nextDivisionPhase();
-        }}
-        onTogglePlaying={toggleDivisionPlaying}
-        onSelectPhase={(idx) => {
-          setDivisionPlaying(false);
-          setDivisionPhaseIndex(idx);
-        }}
-      />
+      {(divisionChunkLoaded || viewMode === 'division') && (
+        <Suspense fallback={null}>
+          <DivisionControlsBar
+            visible={viewMode === 'division'}
+            divisionType={divisionType}
+            divisionPhaseIndex={divisionPhaseIndex}
+            isDivisionPlaying={isDivisionPlaying}
+            onPrevPhase={() => {
+              setDivisionPlaying(false);
+              prevDivisionPhase();
+            }}
+            onNextPhase={() => {
+              setDivisionPlaying(false);
+              nextDivisionPhase();
+            }}
+            onTogglePlaying={toggleDivisionPlaying}
+            onSelectPhase={(idx) => {
+              setDivisionPlaying(false);
+              setDivisionPhaseIndex(idx);
+            }}
+          />
+        </Suspense>
+      )}
 
       {/* Desktop Bottom Live Hover Readout / Gesture Hint (isolated subscription) */}
       {viewMode === 'specimen' && !selectedOrganelle && !activeDossier && (

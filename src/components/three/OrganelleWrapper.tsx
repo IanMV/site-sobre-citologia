@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
-import { ORGANELLES } from '@/data/organelles';
+import { ORGANELLE_INDEX } from '@/data/organelleIndex';
 import { useCellStore } from '@/store/useCellStore';
 import { ForensicSelectionBlock } from '@/components/three/ForensicSelectionBlock';
 import type { OrganelleId } from '@/types/cytology';
@@ -12,7 +12,6 @@ interface OrganelleWrapperProps {
   position?: [number, number, number];
   rotation?: [number, number, number];
   scale?: number | [number, number, number];
-  labelOffset?: [number, number, number];
   showLabelAnchor?: boolean;
   disableHoverScale?: boolean;
   children: ReactNode;
@@ -53,7 +52,7 @@ export function OrganelleWrapper({
 
   const isPrimarySelected = isSelected && showLabelAnchor;
   const isDimmedByFocus = hasSelection && !isPrimarySelected;
-  const data = ORGANELLES[id];
+  const data = ORGANELLE_INDEX[id];
 
   const baseScale: [number, number, number] = Array.isArray(scale)
     ? scale
@@ -87,7 +86,7 @@ export function OrganelleWrapper({
   const localBoxRef = useRef<THREE.Box3>(new THREE.Box3());
   const localCornersRef = useRef<THREE.Vector3[]>([]);
   const anchorCenterRef = useRef<[number, number, number]>([0, 0, 0]);
-  const smoothSizeRef = useRef({ w: 180, h: 180 });
+  const smoothSizeRef = useRef({ w: 180, h: 180, appliedW: -1, appliedH: -1 });
   const materialsSettledRef = useRef(false);
 
   useEffect(() => {
@@ -96,9 +95,10 @@ export function OrganelleWrapper({
 
     const list: TrackedMaterial[] = [];
     root.traverse((obj) => {
-      if (!(obj instanceof THREE.Mesh)) return;
+      if (!(obj instanceof THREE.Mesh) || obj.userData?.hitProxy) return;
       const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
       for (const mat of mats) {
+        if (!mat.colorWrite) continue;
         if (
           mat instanceof THREE.MeshStandardMaterial ||
           mat instanceof THREE.MeshPhysicalMaterial ||
@@ -134,6 +134,7 @@ export function OrganelleWrapper({
       const box = new THREE.Box3();
       const meshBox = new THREE.Box3();
       root.traverse((obj) => {
+        if (obj.userData?.hitProxy) return;
         if (obj instanceof THREE.InstancedMesh) {
           obj.computeBoundingBox();
           if (obj.boundingBox) {
@@ -188,6 +189,10 @@ export function OrganelleWrapper({
   // Wake material interpolation whenever focus/hover state changes
   useEffect(() => {
     materialsSettledRef.current = false;
+    if (isPrimarySelected) {
+      smoothSizeRef.current.appliedW = -1;
+      smoothSizeRef.current.appliedH = -1;
+    }
   }, [isDimmedByFocus, isPrimarySelected, isHovered]);
 
   const driftState = useRef({
@@ -349,7 +354,6 @@ export function OrganelleWrapper({
               : 0.18;
           if (!mat.transparent) {
             mat.transparent = true;
-            mat.needsUpdate = true;
           }
           mat.depthWrite = false;
           mat.opacity = THREE.MathUtils.lerp(mat.opacity, targetOpacity, matLerp);
@@ -370,7 +374,6 @@ export function OrganelleWrapper({
             mat.opacity = origOpacity;
             if (mat.transparent !== origTransparent) {
               mat.transparent = origTransparent;
-              mat.needsUpdate = true;
             }
             mat.depthWrite = origDepthWrite;
           } else {
@@ -429,8 +432,16 @@ export function OrganelleWrapper({
       smoothSizeRef.current.w = THREE.MathUtils.lerp(smoothSizeRef.current.w, targetW, boxLerp);
       smoothSizeRef.current.h = THREE.MathUtils.lerp(smoothSizeRef.current.h, targetH, boxLerp);
 
-      blockRef.current.style.width = `${Math.round(smoothSizeRef.current.w)}px`;
-      blockRef.current.style.height = `${Math.round(smoothSizeRef.current.h)}px`;
+      const nextW = Math.round(smoothSizeRef.current.w);
+      const nextH = Math.round(smoothSizeRef.current.h);
+      if (nextW !== smoothSizeRef.current.appliedW) {
+        smoothSizeRef.current.appliedW = nextW;
+        blockRef.current.style.width = `${nextW}px`;
+      }
+      if (nextH !== smoothSizeRef.current.appliedH) {
+        smoothSizeRef.current.appliedH = nextH;
+        blockRef.current.style.height = `${nextH}px`;
+      }
     }
   });
 

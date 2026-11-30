@@ -1,5 +1,4 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
-import { ControlsHUD } from '@/components/explorer/ControlsHUD';
 import { SharkZoomIntro } from '@/components/intro/SharkZoomIntro';
 import {
   CanvasSceneFallback,
@@ -8,11 +7,17 @@ import {
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import { useCellStore } from '@/store/useCellStore';
 
+const loadControlsHUD = () =>
+  import('@/components/explorer/ControlsHUD').then((m) => ({
+    default: m.ControlsHUD,
+  }));
+
 const loadCellCanvas = () =>
   import('@/components/three/CellCanvas').then((m) => ({
     default: m.CellCanvas,
   }));
 
+const ControlsHUD = lazy(loadControlsHUD);
 const CellCanvas = lazy(loadCellCanvas);
 
 const OrganellePanel = lazy(() =>
@@ -30,18 +35,49 @@ const DossierDrawer = lazy(() =>
 export function ExplorerPage() {
   const [introDone, setIntroDone] = useState(false);
   const [mountCanvas, setMountCanvas] = useState(false);
+  const [organellePanelLoaded, setOrganellePanelLoaded] = useState(false);
+  const [dossierDrawerLoaded, setDossierDrawerLoaded] = useState(false);
+
   const selectedOrganelle = useCellStore((s) => s.selectedOrganelle);
   const activeDossier = useCellStore((s) => s.activeDossier);
 
   useKeyboardShortcuts(introDone);
 
-  // Preload the 3D JS chunk silently in the background without mounting WebGL mid-intro.
-  // WebGL mounts only when the final full-screen blur covers the screen (onPrepare3D) or on Skip.
   useEffect(() => {
-    const id = window.setTimeout(() => {
-      void loadCellCanvas();
-    }, 800);
-    return () => window.clearTimeout(id);
+    if (selectedOrganelle !== null) {
+      setOrganellePanelLoaded(true);
+    }
+  }, [selectedOrganelle]);
+
+  useEffect(() => {
+    if (activeDossier !== null) {
+      setDossierDrawerLoaded(true);
+    }
+  }, [activeDossier]);
+
+  // Preload HUD and 3D chunks silently during browser idle windows without mounting WebGL mid-intro.
+  // WebGL and HUD mount only when the final full-screen blur covers the screen (onPrepare3D) or on Skip.
+  useEffect(() => {
+    let idleId: number | undefined;
+    const timerId = window.setTimeout(() => {
+      const preloadExplorer = () => {
+        void loadControlsHUD();
+        void loadCellCanvas();
+      };
+
+      if (typeof window.requestIdleCallback === 'function') {
+        idleId = window.requestIdleCallback(preloadExplorer, { timeout: 1500 });
+      } else {
+        preloadExplorer();
+      }
+    }, 600);
+
+    return () => {
+      window.clearTimeout(timerId);
+      if (idleId !== undefined && typeof window.cancelIdleCallback === 'function') {
+        window.cancelIdleCallback(idleId);
+      }
+    };
   }, []);
 
   const handlePrepare3D = useCallback(() => {
@@ -51,6 +87,10 @@ export function ExplorerPage() {
   const handleIntroComplete = useCallback(() => {
     setMountCanvas(true);
     setIntroDone(true);
+  }, []);
+
+  const handleReplayIntro = useCallback(() => {
+    setIntroDone(false);
   }, []);
 
   return (
@@ -63,15 +103,21 @@ export function ExplorerPage() {
         <CanvasSceneFallback />
       )}
 
-      <ControlsHUD onReplayIntro={() => setIntroDone(false)} />
+      {(mountCanvas || introDone) && (
+        <div inert={!introDone} className="pointer-events-none absolute inset-0">
+          <Suspense fallback={null}>
+            <ControlsHUD onReplayIntro={handleReplayIntro} />
+          </Suspense>
+        </div>
+      )}
 
-      {selectedOrganelle !== null && (
+      {(organellePanelLoaded || selectedOrganelle !== null) && (
         <Suspense fallback={<PanelLoadingFallback label="Carregando organela..." />}>
           <OrganellePanel />
         </Suspense>
       )}
 
-      {activeDossier !== null && (
+      {(dossierDrawerLoaded || activeDossier !== null) && (
         <Suspense fallback={<PanelLoadingFallback label="Carregando dossiê..." wide />}>
           <DossierDrawer />
         </Suspense>

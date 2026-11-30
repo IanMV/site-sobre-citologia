@@ -89,6 +89,23 @@ export function getFibrousTextureCanvas(): HTMLCanvasElement {
 }
 
 /**
+ * Releases cached offscreen noise/fiber bitmaps once the intro unmounts.
+ * Automatically regenerated if the user replays the intro later.
+ */
+export function releaseIntroTextures(): void {
+  if (cachedNoiseCanvas) {
+    cachedNoiseCanvas.width = 0;
+    cachedNoiseCanvas.height = 0;
+    cachedNoiseCanvas = null;
+  }
+  if (cachedFiberCanvas) {
+    cachedFiberCanvas.width = 0;
+    cachedFiberCanvas.height = 0;
+    cachedFiberCanvas = null;
+  }
+}
+
+/**
  * Draws the site's signature 4-point star sparkle (✦) matching 4.jpg and StarParticleField.tsx
  */
 export function drawFourPointStar(

@@ -3,17 +3,41 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#020306" />
+    <meta name="color-scheme" content="dark" />
     <meta
       name="description"
-      content="Laboratório forense 3D de Citologia: explore células animais, vegetais, procariontes e animações de divisão celular."
+      content="Laboratório forense 3D de Citologia: explore células animais, vegetais, procariontes e animações interativas de divisão celular."
     />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:title" content="CYTOLOGY // LAB-3D — Mapeamento Celular" />
+    <meta
+      property="og:description"
+      content="Laboratório forense 3D de Citologia: explore células animais, vegetais, procariontes e animações interativas de mitose e meiose."
+    />
+    <meta name="twitter:card" content="summary" />
     <title>CYTOLOGY // LAB-3D — Mapeamento Celular</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
+      rel="preload"
+      as="style"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@600;700&display=swap"
+    />
+    <link
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@600;700&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
     />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@600;700&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
   </head>
   <body class="bg-[#020306] text-slate-100 antialiased overflow-hidden selection:bg-[#6699ff]/30 selection:text-white">
     <div id="root"></div>
